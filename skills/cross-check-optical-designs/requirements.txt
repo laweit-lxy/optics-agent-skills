@@ -1,4 +1,4 @@
-rayoptics @ git+https://github.com/mjhoptics/ray-optics.git@5009d933ae525defcd799344ad94f80cc6177892
+rayoptics @ git+https://github.com/mjhoptics/ray-optics.git@383f38f4e9a8d22aa364adb1dd8e6345e2b791d0
 anytree==2.13.0
 asttokens==3.0.2
 certifi==2026.11.20
