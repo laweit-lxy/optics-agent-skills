@@ -21,12 +21,12 @@ import tempfile
 from typing import Any, Iterator
 
 
-PINNED_SHA = "5009d933ae525defcd799344ad94f80cc6177892"
+PINNED_SHA = "383f38f4e9a8d22aa364adb1dd8e6345e2b791d0"
 # The RayOptics package is located in the running interpreter's environment
 # (install it from this skill's requirements.txt). An optional
 # refractiveindex.info database snapshot is read from this environment variable.
 RII_DB_ENV = "OPTICS_SKILLS_RII_DB"
-EXPECTED_PACKAGE_MANIFEST_SHA256 = "73a22ea794d88134582424b78f1112c7989ab973e90ec8c34affb415204d1111"
+EXPECTED_PACKAGE_MANIFEST_SHA256 = "5fab447abb075e68f2f9333cfe3acc8b8347c10a8e2420e9df467b0a82ac4b57"
 EXPECTED_PACKAGE_FILE_COUNT = 192
 # RayOptics keeps lengths in the file's system units (SystemSpec.dimensions);
 # every *_mm output field is converted at the report boundary.
