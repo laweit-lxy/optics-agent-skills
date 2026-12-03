@@ -134,7 +134,7 @@ Every remote action (pushing a branch or tag, opening a pull request, creating a
 
 - [ai-zemax-optical-design](https://github.com/Jerry-del975/ai-zemax-optical-design): design loops in Ansys Zemax OpticStudio through ZOS-API. Its reports can serve as cross-check references.
 
-See [ROADMAP.md](ROADMAP.md) for planned work: a requirements-to-lens design loop and a lens-design benchmark for agents.
+See [ROADMAP.md](ROADMAP.md) for planned work: radiometric calibration is the near-term focus; the requirements-to-lens design loop and lens-design benchmark for agents remain unscheduled.
 
 ## License
 
