@@ -1,6 +1,6 @@
 # Roadmap
 
-A release every two weeks. Each release must keep the regression suite green on Linux and Windows.
+Releases have no fixed cadence. Each release must keep the regression suite green on Linux and Windows. Radiometric calibration is the focus of the next releases, starting with detector nonlinearity in v0.4.
 
 | Version | Target | Scope |
 | --- | --- | --- |
@@ -10,8 +10,11 @@ A release every two weeks. Each release must keep the regression suite green on 
 | v0.2.2 | 2026-11-15 (released) | Two skills for the instrument around the lens. `calibrate-spectral-wavelength` (RASCAL 0.3.11): pixel-to-wavelength polynomial from supplied peak positions and a line list, with holdout lines and explicit failure reports. `build-optomechanical-parts` (CadQuery 2.8.0): nominal aperture mounts, baffled tubes and rigid assemblies as STEP/STL with analytic volume, STEP roundtrip and pose readback checks. Both run standalone; the shared core and the MCP server do not expose them yet. |
 | v0.3.0 | 2026-11-21 (released) | RayOptics `5009d933`: inch-unit imports and an improved infinite-object approximation. Diagnosis: field-vignetting and pupil-coordinate experiments, with a surface-by-surface comparison of both imports. `process-radiometric-calibration`: SRF convolution, TOA reflectance and Monte Carlo/GUM uncertainty. A [catalog of five classic lens starting points](lens-starting-points/README.md) with source provenance and first-order regression checks. |
 | v0.3.1 | 2026-11-21 (released) | Dependency security patch: pinned Pillow 13.0.0, urllib3 2.8.0 and certifi 2026.11.20 (`design-optical-systems`, `cross-check-optical-designs`), Tornado 6.6.1 (`cross-check-optical-designs`) and setuptools 84.2.1 (`analyze-optical-designs`). No code or numerical changes. |
-| v0.4 | 2026-12-18 | Requirements-to-lens design loop: pick a starting form, optimize with Optiland (including the differentiable Torch backend), run Monte Carlo tolerancing and yield, then verify independently with the cross-check engines. Scope: rotationally symmetric spherical and aspheric systems, visible and near infrared. |
-| v0.5 | 2027-01-01 | `optics-bench`: 20–30 lens design tasks scored on requirement attainment, cost (element count, length) and cross-check agreement, with reference lines from the original patent designs and baseline scores for several coding agents. |
+| v0.4 | Next | Detector nonlinearity: extend `process-radiometric-calibration` with flux-addition (superposition) analysis. Fit the response from readings with each flux applied separately and both applied together, and report uncertainty in the fitted correction. |
+| TBD | Upcoming | Correlated-photon calibration: estimate detector quantum efficiency from SPDC (spontaneous parametric down-conversion) singles and coincidence counts, correct for background and accidental coincidences, and estimate noise and dark current to order of magnitude where applicable. |
+| TBD | Upcoming | Shared uncertainty budget for radiometric calibration: a reusable GUM template for input estimates, distributions, correlations and sensitivity coefficients, with a Monte Carlo cross-check. Reuse it for `process-radiometric-calibration` and carry forward wavelength-calibration uncertainty from `calibrate-spectral-wavelength` where applicable. |
+| Later | Unscheduled | Requirements-to-lens design loop: pick a starting form, optimize with Optiland (including the differentiable Torch backend), run Monte Carlo tolerancing and yield, then verify independently with the cross-check engines. Scope: rotationally symmetric spherical and aspheric systems, visible and near infrared. |
+| Later | Unscheduled | `optics-bench`: 20–30 lens design tasks scored on requirement attainment, cost (element count, length) and cross-check agreement, with reference lines from the original patent designs and baseline scores for several coding agents. |
 
 Out of scope for v0.x: freeform surfaces, off-axis reflective systems, zoom lenses, end-to-end computational imaging.
 
