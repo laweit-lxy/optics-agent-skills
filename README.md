@@ -2,15 +2,23 @@
 
 [![regression](https://github.com/laweit-lxy/optics-agent-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/laweit-lxy/optics-agent-skills/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/laweit-lxy/optics-agent-skills/blob/main/docs/examples/cooke/cooke_diagnosis_colab.ipynb)
 
 Agent skills for optical design that you can check. An AI coding agent (Claude Code, Codex, an MCP client, or anything that reads `SKILL.md`) gets pinned, open-source optics engines, strict read-only handling of your lens files, a second engine that independently re-derives the numbers, and a diagnosis that tests causes and reports remaining differences.
+
+What your agent can do with a local `.zmx` prescription:
+
+- **Analyze read-only**: compute EFL, F-number, spot, OPD, and FFT PSF/MTF with Optiland 0.6.3, verifying file SHA-256 before and after.
+- **Cross-check independently**: reload the same `.zmx` in RayOptics (`383f38f4`), audit surfaces/stop/fields/glass catalogs, and flag `PASS` or `MISMATCH`.
+- **Diagnose discrepancies**: test glass catalog, object distance, ray aiming, vignetting, and pupil coordinates one variable at a time instead of guessing.
+- **Start from verified lenses**: pick from five classic sequential starting points (Cooke, Double-Gauss, Tessar, Petzval, Retrofocus) checked by both engines.
 
 ## One `.zmx`, two EFLs: the Cooke triplet
 
 Optiland 0.6.3 reads the public Cooke triplet sample with a paraxial EFL of 49.999783 mm at 550 nm. RayOptics reads 50.000394 mm, the value OpticStudio 22.2.2 gave for the same file. The diagnosis traces the 0.611 µm difference to the glass catalog: the file declares `GCAT HIKARI SCHOTT`, and Optiland 0.6.3 takes the F2 after surface 3 from Schott, while RayOptics takes it from Hikari. With only that glass switched to Hikari, Optiland also gives 50.000394 mm, matching RayOptics and the saved OpticStudio 22.2.2 EFL. The difference comes from importing the file, not from manufacturing tolerance.
 
-1. Without installing anything: read the [recorded report](docs/examples/cooke/README.md).
-2. Reproduce it: set up two Python 3.12 environments as in the [reproduction guide](docs/reproduce-cooke.md), then run on Linux (the guide also has the Windows PowerShell commands):
+1. Without installing anything: read the [recorded report](docs/examples/cooke/README.md), or run the live diagnosis in your browser with [Google Colab](https://colab.research.google.com/github/laweit-lxy/optics-agent-skills/blob/main/docs/examples/cooke/cooke_diagnosis_colab.ipynb).
+2. Reproduce locally: set up the two core Python 3.12 environments (`./scripts/setup-core.sh` on Linux/macOS or `.\scripts\setup-core.ps1` on Windows; manual commands in the [reproduction guide](docs/reproduce-cooke.md)), then run on Linux:
 
    ```bash
    .venv-design-optical-systems/bin/python skills/diagnose-optical-discrepancies/scripts/diagnose.py \
@@ -57,12 +65,26 @@ Off-axis chief rays agree after iterative aiming at the real stop. The effective
 
 ## Install
 
-Each engine runs in its own pinned Python 3.12 environment, because the engines pin different NumPy versions. Create the ones you need in the repository root:
+Each engine runs in its own pinned Python 3.12 environment, because the engines pin different NumPy versions. Most users only need the two core lens-analysis and cross-check environments (`Optiland` + `RayOptics`):
 
 ```bash
 git clone https://github.com/laweit-lxy/optics-agent-skills
 cd optics-agent-skills
-for skill in design-optical-systems cross-check-optical-designs analyze-optical-designs calibrate-spectral-wavelength build-optomechanical-parts process-radiometric-calibration; do
+./scripts/setup-core.sh              # Linux / macOS (add --with-mcp to also install the MCP server)
+```
+
+On Windows PowerShell:
+
+```powershell
+git clone https://github.com/laweit-lxy/optics-agent-skills
+cd optics-agent-skills
+.\scripts\setup-core.ps1             # add -WithMcp to also install the MCP server
+```
+
+To add any of the optional skills (wave optics, wavelength calibration, optomechanical CAD, radiometric calibration), create only the environments you need in the repository root:
+
+```bash
+for skill in analyze-optical-designs calibrate-spectral-wavelength build-optomechanical-parts process-radiometric-calibration; do
   python3.12 -m venv .venv-$skill && .venv-$skill/bin/pip install -r skills/$skill/requirements.txt
 done
 ```
