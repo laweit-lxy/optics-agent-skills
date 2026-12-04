@@ -1,0 +1,1674 @@
+{
+  "schema": "optics-diagnosis/1",
+  "status": "EXPLAINED",
+  "source": {
+    "path": "tests/data/cooke/cooke-6cd4da4.zmx",
+    "sha256_before": "3fbd14de303836090d1deac818ecb4ee405dd8ed5b5959dbdeb0327fd830c2b3",
+    "sha256_after": "3fbd14de303836090d1deac818ecb4ee405dd8ed5b5959dbdeb0327fd830c2b3"
+  },
+  "engines": {
+    "optiland": {
+      "version": "0.6.3",
+      "settings": {
+        "ray_aiming": "paraxial (default)",
+        "material_overrides": {},
+        "object_distance_mm": null
+      },
+      "integrity": {
+        "optiland_code_manifest": {
+          "sha256": "f288c43ae5f75aa841e30029b5decf7740c6fd88b1bf37ddbbbc514165d912a1",
+          "file_count": 538,
+          "matches_pin": true
+        }
+      }
+    },
+    "rayoptics": {
+      "version": "383f38f4e9a8d22aa364adb1dd8e6345e2b791d0",
+      "settings": {
+        "ray_aiming": "rayoptics default (chief ray aimed at stop center)",
+        "material_overrides": {}
+      },
+      "integrity": {
+        "rayoptics_source_manifest": {
+          "sha256": "50940441ee879740a73c6545ae19a8d42d1d146e6493cb63f6514efee50932d5",
+          "file_count": 192,
+          "manifest_matches_frozen": false,
+          "commit_matches_pin": true,
+          "matches_pin": true
+        },
+        "rii_catalog_snapshot": true
+      }
+    }
+  },
+  "tolerances": {
+    "geometry_atol_mm": 1e-09,
+    "index_atol": 1e-07,
+    "first_order_rtol": 1e-06,
+    "ray_atol_mm": 0.0001
+  },
+  "surface_comparison": {
+    "aligned_by_index": true,
+    "wavelengths_um": {
+      "optiland": [
+        0.48,
+        0.55,
+        0.65
+      ],
+      "rayoptics": [
+        0.48,
+        0.55,
+        0.65
+      ]
+    },
+    "delta_order": [
+      "optiland",
+      "rayoptics"
+    ],
+    "rows": [
+      {
+        "surface": 0,
+        "optiland": {
+          "curvature_per_mm": 0.0,
+          "thickness_after_mm": null,
+          "glass_after": null,
+          "refractive_indices_after": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "rayoptics": {
+          "curvature_per_mm": 0.0,
+          "thickness_after_mm": 10000000000.0,
+          "glass_after": null,
+          "refractive_indices_after": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "delta": {
+          "curvature_per_mm": 0.0,
+          "thickness_after_mm": null,
+          "refractive_indices_after": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "glass_matches": true
+      },
+      {
+        "surface": 1,
+        "optiland": {
+          "curvature_per_mm": 0.045426484276303865,
+          "thickness_after_mm": 3.25896,
+          "glass_after": {
+            "name": "SK16",
+            "catalog": "hikari"
+          },
+          "refractive_indices_after": [
+            1.6281511974045395,
+            1.6226085614386923,
+            1.6175242213709868
+          ]
+        },
+        "rayoptics": {
+          "curvature_per_mm": 0.045426484276303865,
+          "thickness_after_mm": 3.25896,
+          "glass_after": {
+            "name": "SK16",
+            "catalog": "hikari"
+          },
+          "refractive_indices_after": [
+            1.6281511974045395,
+            1.6226085614386923,
+            1.6175242213709868
+          ]
+        },
+        "delta": {
+          "curvature_per_mm": 0.0,
+          "thickness_after_mm": 0.0,
+          "refractive_indices_after": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "glass_matches": true
+      },
+      {
+        "surface": 2,
+        "optiland": {
+          "curvature_per_mm": -0.0022948388798212154,
+          "thickness_after_mm": 6.00755,
+          "glass_after": null,
+          "refractive_indices_after": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "rayoptics": {
+          "curvature_per_mm": -0.0022948388798212154,
+          "thickness_after_mm": 6.00755,
+          "glass_after": null,
+          "refractive_indices_after": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "delta": {
+          "curvature_per_mm": 0.0,
+          "thickness_after_mm": 0.0,
+          "refractive_indices_after": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "glass_matches": true
+      },
+      {
+        "surface": 3,
+        "optiland": {
+          "curvature_per_mm": -0.04501811528959253,
+          "thickness_after_mm": 0.99997,
+          "glass_after": {
+            "name": "F2",
+            "catalog": "schott"
+          },
+          "refractive_indices_after": [
+            1.6330991998924538,
+            1.6236551229276037,
+            1.6154224628432314
+          ]
+        },
+        "rayoptics": {
+          "curvature_per_mm": -0.04501811528959253,
+          "thickness_after_mm": 0.99997,
+          "glass_after": {
+            "name": "F2",
+            "catalog": "hikari"
+          },
+          "refractive_indices_after": [
+            1.6331142296281254,
+            1.6236597389737686,
+            1.6154192786535857
+          ]
+        },
+        "delta": {
+          "curvature_per_mm": 0.0,
+          "thickness_after_mm": 0.0,
+          "refractive_indices_after": [
+            -1.5029735671578948e-05,
+            -4.616046164862553e-06,
+            3.184189645732971e-06
+          ]
+        },
+        "glass_matches": false
+      },
+      {
+        "surface": 4,
+        "optiland": {
+          "curvature_per_mm": 0.04928069891858434,
+          "thickness_after_mm": 4.75041,
+          "glass_after": null,
+          "refractive_indices_after": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "rayoptics": {
+          "curvature_per_mm": 0.04928069891858434,
+          "thickness_after_mm": 4.75041,
+          "glass_after": null,
+          "refractive_indices_after": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "delta": {
+          "curvature_per_mm": 0.0,
+          "thickness_after_mm": 0.0,
+          "refractive_indices_after": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "glass_matches": true
+      },
+      {
+        "surface": 5,
+        "optiland": {
+          "curvature_per_mm": 0.012549633801685667,
+          "thickness_after_mm": 2.95208,
+          "glass_after": {
+            "name": "SK16",
+            "catalog": "hikari"
+          },
+          "refractive_indices_after": [
+            1.6281511974045395,
+            1.6226085614386923,
+            1.6175242213709868
+          ]
+        },
+        "rayoptics": {
+          "curvature_per_mm": 0.012549633801685667,
+          "thickness_after_mm": 2.95208,
+          "glass_after": {
+            "name": "SK16",
+            "catalog": "hikari"
+          },
+          "refractive_indices_after": [
+            1.6281511974045395,
+            1.6226085614386923,
+            1.6175242213709868
+          ]
+        },
+        "delta": {
+          "curvature_per_mm": 0.0,
+          "thickness_after_mm": 0.0,
+          "refractive_indices_after": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "glass_matches": true
+      },
+      {
+        "surface": 6,
+        "optiland": {
+          "curvature_per_mm": -0.05436162330330578,
+          "thickness_after_mm": 42.20778,
+          "glass_after": null,
+          "refractive_indices_after": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "rayoptics": {
+          "curvature_per_mm": -0.05436162330330578,
+          "thickness_after_mm": 42.20778,
+          "glass_after": null,
+          "refractive_indices_after": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "delta": {
+          "curvature_per_mm": 0.0,
+          "thickness_after_mm": 0.0,
+          "refractive_indices_after": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "glass_matches": true
+      },
+      {
+        "surface": 7,
+        "optiland": {
+          "curvature_per_mm": 0.0,
+          "thickness_after_mm": 0.0,
+          "glass_after": null,
+          "refractive_indices_after": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "rayoptics": {
+          "curvature_per_mm": 0.0,
+          "thickness_after_mm": null,
+          "glass_after": null,
+          "refractive_indices_after": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        "delta": {
+          "curvature_per_mm": 0.0,
+          "thickness_after_mm": null,
+          "refractive_indices_after": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "glass_matches": true
+      }
+    ]
+  },
+  "baseline": {
+    "inputs": [
+      {
+        "category": "object_distance",
+        "surface": 0,
+        "detail": "object at infinity in one engine, at a large finite distance in the other",
+        "evidence": {
+          "optiland": null,
+          "rayoptics": 10000000000.0,
+          "finite_distance_mm": 10000000000.0,
+          "estimated_image_shift_mm": 2.4999783071902494e-07
+        }
+      },
+      {
+        "category": "material_catalog",
+        "surface": 3,
+        "detail": "different catalog",
+        "evidence": {
+          "optiland": {
+            "name": "F2",
+            "catalog": "schott"
+          },
+          "rayoptics": {
+            "name": "F2",
+            "catalog": "hikari"
+          },
+          "max_index_delta": 1.5029735671578948e-05,
+          "wavelengths_um": [
+            0.48,
+            0.55,
+            0.65
+          ]
+        }
+      }
+    ],
+    "first_order": [
+      {
+        "category": "first_order",
+        "metric": "efl_mm",
+        "non_finite": [],
+        "evidence": {
+          "optiland": 49.999783071431914,
+          "rayoptics": 50.00039433779174,
+          "relative_delta": -1.2225230779107632e-05
+        }
+      },
+      {
+        "category": "first_order",
+        "metric": "fno_working",
+        "non_finite": [],
+        "evidence": {
+          "optiland": 4.999978307143191,
+          "rayoptics": 5.000039458208578,
+          "relative_delta": -1.2230116561604166e-05
+        }
+      }
+    ],
+    "rays": [
+      {
+        "category": "real_ray",
+        "field_index": 1,
+        "pupil": [
+          0.0,
+          0.0
+        ],
+        "ray": "chief",
+        "untraced": [],
+        "missing": [],
+        "evidence": {
+          "optiland": [
+            0.0,
+            12.419794670772845
+          ],
+          "rayoptics": [
+            0.0,
+            12.419492092144306
+          ],
+          "distance_mm": 0.0003025786285384413
+        }
+      },
+      {
+        "category": "real_ray",
+        "field_index": 1,
+        "pupil": [
+          0.0,
+          1.0
+        ],
+        "ray": "marginal",
+        "untraced": [],
+        "missing": [],
+        "evidence": {
+          "optiland": [
+            0.0,
+            12.460547622329223
+          ],
+          "rayoptics": [
+            0.0,
+            12.458276748732676
+          ],
+          "distance_mm": 0.002270873596547318
+        }
+      },
+      {
+        "category": "real_ray",
+        "field_index": 1,
+        "pupil": [
+          0.0,
+          -1.0
+        ],
+        "ray": "marginal",
+        "untraced": [],
+        "missing": [],
+        "evidence": {
+          "optiland": [
+            0.0,
+            12.394982299312915
+          ],
+          "rayoptics": [
+            0.0,
+            12.393758219456648
+          ],
+          "distance_mm": 0.0012240798562661581
+        }
+      },
+      {
+        "category": "real_ray",
+        "field_index": 1,
+        "pupil": [
+          1.0,
+          0.0
+        ],
+        "ray": "marginal",
+        "untraced": [],
+        "missing": [],
+        "evidence": {
+          "optiland": [
+            -0.02142019117953886,
+            12.421315158310001
+          ],
+          "rayoptics": [
+            -0.021479213432155364,
+            12.420961513383661
+          ],
+          "distance_mm": 0.0003585364140923747
+        }
+      },
+      {
+        "category": "real_ray",
+        "field_index": 2,
+        "pupil": [
+          0.0,
+          0.0
+        ],
+        "ray": "chief",
+        "untraced": [],
+        "missing": [],
+        "evidence": {
+          "optiland": [
+            0.0,
+            18.136025932761
+          ],
+          "rayoptics": [
+            0.0,
+            18.138502488540404
+          ],
+          "distance_mm": 0.002476555779402645
+        }
+      },
+      {
+        "category": "real_ray",
+        "field_index": 2,
+        "pupil": [
+          0.0,
+          1.0
+        ],
+        "ray": "marginal",
+        "untraced": [],
+        "missing": [],
+        "evidence": {
+          "optiland": [
+            0.0,
+            18.158527780120632
+          ],
+          "rayoptics": [
+            0.0,
+            18.147667660456598
+          ],
+          "distance_mm": 0.010860119664034329
+        }
+      },
+      {
+        "category": "real_ray",
+        "field_index": 2,
+        "pupil": [
+          0.0,
+          -1.0
+        ],
+        "ray": "marginal",
+        "untraced": [],
+        "missing": [],
+        "evidence": {
+          "optiland": [
+            0.0,
+            18.11897452268253
+          ],
+          "rayoptics": [
+            0.0,
+            18.107974009082387
+          ],
+          "distance_mm": 0.011000513600144757
+        }
+      },
+      {
+        "category": "real_ray",
+        "field_index": 2,
+        "pupil": [
+          1.0,
+          0.0
+        ],
+        "ray": "marginal",
+        "untraced": [],
+        "missing": [],
+        "evidence": {
+          "optiland": [
+            -0.016936433773796722,
+            18.13181149253865
+          ],
+          "rayoptics": [
+            -0.016476233183680744,
+            18.1318180318787
+          ],
+          "distance_mm": 0.00046024704899805426
+        }
+      }
+    ]
+  },
+  "experiments": [
+    {
+      "name": "material_catalog_swap",
+      "status": "RAN",
+      "hypothesis": "Optiland matches RayOptics when it uses RayOptics' glass catalogs",
+      "settings": {
+        "material_overrides": {
+          "3": {
+            "name": "F2",
+            "catalog": "hikari"
+          }
+        },
+        "ray_aiming": "paraxial",
+        "object_distance_mm": null,
+        "ray_sampling": {}
+      },
+      "kept": true,
+      "removed": 2,
+      "untraced_rays": [],
+      "result": {
+        "inputs": [
+          {
+            "category": "object_distance",
+            "surface": 0,
+            "detail": "object at infinity in one engine, at a large finite distance in the other",
+            "evidence": {
+              "optiland": null,
+              "rayoptics": 10000000000.0,
+              "finite_distance_mm": 10000000000.0,
+              "estimated_image_shift_mm": 2.500039433934676e-07
+            }
+          }
+        ],
+        "first_order": [],
+        "rays": [
+          {
+            "category": "real_ray",
+            "field_index": 1,
+            "pupil": [
+              0.0,
+              0.0
+            ],
+            "ray": "chief",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                0.0,
+                12.419793932862506
+              ],
+              "rayoptics": [
+                0.0,
+                12.419492092144306
+              ],
+              "distance_mm": 0.0003018407181993865
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 1,
+            "pupil": [
+              0.0,
+              1.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                0.0,
+                12.460615468492595
+              ],
+              "rayoptics": [
+                0.0,
+                12.458276748732676
+              ],
+              "distance_mm": 0.0023387197599191722
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 1,
+            "pupil": [
+              0.0,
+              -1.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                0.0,
+                12.394908644951325
+              ],
+              "rayoptics": [
+                0.0,
+                12.393758219456648
+              ],
+              "distance_mm": 0.00115042549467681
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 1,
+            "pupil": [
+              1.0,
+              0.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                -0.021349692814801813,
+                12.421313783812472
+              ],
+              "rayoptics": [
+                -0.021479213432155364,
+                12.420961513383661
+              ],
+              "distance_mm": 0.0003753265849024134
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 2,
+            "pupil": [
+              0.0,
+              0.0
+            ],
+            "ray": "chief",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                0.0,
+                18.136027187630273
+              ],
+              "rayoptics": [
+                0.0,
+                18.138502488540404
+              ],
+              "distance_mm": 0.0024753009101310397
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 2,
+            "pupil": [
+              0.0,
+              1.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                0.0,
+                18.158597108135382
+              ],
+              "rayoptics": [
+                0.0,
+                18.147667660456598
+              ],
+              "distance_mm": 0.010929447678783788
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 2,
+            "pupil": [
+              0.0,
+              -1.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                0.0,
+                18.118903321352605
+              ],
+              "rayoptics": [
+                0.0,
+                18.107974009082387
+              ],
+              "distance_mm": 0.01092931227021765
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 2,
+            "pupil": [
+              1.0,
+              0.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                -0.016864434744925383,
+                18.131811869108247
+              ],
+              "rayoptics": [
+                -0.016476233183680744,
+                18.1318180318787
+              ],
+              "distance_mm": 0.000388250475714381
+            }
+          }
+        ]
+      },
+      "efl_mm_after": 50.00039433779174
+    },
+    {
+      "name": "object_distance",
+      "status": "SKIPPED",
+      "reason": "estimated effect below tolerance: edge ray 2.5e-08 mm, working f/# 5e-09 relative"
+    },
+    {
+      "name": "ray_aiming",
+      "status": "RAN",
+      "hypothesis": "off-axis rays agree when Optiland aims rays at the real stop",
+      "settings": {
+        "material_overrides": {
+          "3": {
+            "name": "F2",
+            "catalog": "hikari"
+          }
+        },
+        "ray_aiming": "iterative",
+        "object_distance_mm": null,
+        "ray_sampling": {}
+      },
+      "kept": true,
+      "removed": 2,
+      "untraced_rays": [],
+      "result": {
+        "inputs": [
+          {
+            "category": "object_distance",
+            "surface": 0,
+            "detail": "object at infinity in one engine, at a large finite distance in the other",
+            "evidence": {
+              "optiland": null,
+              "rayoptics": 10000000000.0,
+              "finite_distance_mm": 10000000000.0,
+              "estimated_image_shift_mm": 2.500039433934676e-07
+            }
+          }
+        ],
+        "first_order": [],
+        "rays": [
+          {
+            "category": "real_ray",
+            "field_index": 1,
+            "pupil": [
+              0.0,
+              1.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                0.0,
+                12.462392259679486
+              ],
+              "rayoptics": [
+                0.0,
+                12.458276748732676
+              ],
+              "distance_mm": 0.00411551094681073
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 1,
+            "pupil": [
+              0.0,
+              -1.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                0.0,
+                12.390854161596973
+              ],
+              "rayoptics": [
+                0.0,
+                12.393758219456648
+              ],
+              "distance_mm": 0.002904057859675291
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 1,
+            "pupil": [
+              1.0,
+              0.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                -0.021777114646706508,
+                12.4207691510366
+              ],
+              "rayoptics": [
+                -0.021479213432155364,
+                12.420961513383661
+              ],
+              "distance_mm": 0.0003546102172778732
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 2,
+            "pupil": [
+              0.0,
+              1.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                0.0,
+                18.161558601651922
+              ],
+              "rayoptics": [
+                0.0,
+                18.147667660456598
+              ],
+              "distance_mm": 0.013890941195324302
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 2,
+            "pupil": [
+              0.0,
+              -1.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                0.0,
+                18.08328902639503
+              ],
+              "rayoptics": [
+                0.0,
+                18.107974009082387
+              ],
+              "distance_mm": 0.02468498268735786
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 2,
+            "pupil": [
+              1.0,
+              0.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                -0.015607814282674326,
+                18.131482793900094
+              ],
+              "rayoptics": [
+                -0.016476233183680744,
+                18.1318180318787
+              ],
+              "distance_mm": 0.0009308790952244349
+            }
+          }
+        ]
+      },
+      "efl_mm_after": 50.00039433779174
+    },
+    {
+      "name": "vignetting",
+      "status": "RAN",
+      "hypothesis": "the image intercepts agree when both engines use RayOptics' field-vignetted normalized pupils",
+      "settings": {
+        "material_overrides": {
+          "3": {
+            "name": "F2",
+            "catalog": "hikari"
+          }
+        },
+        "ray_aiming": "iterative",
+        "object_distance_mm": null,
+        "ray_sampling": {
+          "pupils": [
+            {
+              "field_index": 0,
+              "pupil": [
+                0.0,
+                0.0
+              ],
+              "xy": [
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "field_index": 0,
+              "pupil": [
+                0.0,
+                1.0
+              ],
+              "xy": [
+                0.0,
+                1.0
+              ]
+            },
+            {
+              "field_index": 0,
+              "pupil": [
+                0.0,
+                -1.0
+              ],
+              "xy": [
+                0.0,
+                -1.0
+              ]
+            },
+            {
+              "field_index": 0,
+              "pupil": [
+                1.0,
+                0.0
+              ],
+              "xy": [
+                1.0,
+                0.0
+              ]
+            },
+            {
+              "field_index": 1,
+              "pupil": [
+                0.0,
+                0.0
+              ],
+              "xy": [
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "field_index": 1,
+              "pupil": [
+                0.0,
+                1.0
+              ],
+              "xy": [
+                0.0,
+                1.0
+              ]
+            },
+            {
+              "field_index": 1,
+              "pupil": [
+                0.0,
+                -1.0
+              ],
+              "xy": [
+                0.0,
+                -1.0
+              ]
+            },
+            {
+              "field_index": 1,
+              "pupil": [
+                1.0,
+                0.0
+              ],
+              "xy": [
+                1.0,
+                0.0
+              ]
+            },
+            {
+              "field_index": 2,
+              "pupil": [
+                0.0,
+                0.0
+              ],
+              "xy": [
+                0.0,
+                0.0
+              ]
+            },
+            {
+              "field_index": 2,
+              "pupil": [
+                0.0,
+                1.0
+              ],
+              "xy": [
+                0.0,
+                1.0
+              ]
+            },
+            {
+              "field_index": 2,
+              "pupil": [
+                0.0,
+                -1.0
+              ],
+              "xy": [
+                0.0,
+                -1.0
+              ]
+            },
+            {
+              "field_index": 2,
+              "pupil": [
+                1.0,
+                0.0
+              ],
+              "xy": [
+                1.0,
+                0.0
+              ]
+            }
+          ]
+        }
+      },
+      "kept": false,
+      "removed": 0,
+      "untraced_rays": [],
+      "result": {
+        "inputs": [
+          {
+            "category": "object_distance",
+            "surface": 0,
+            "detail": "object at infinity in one engine, at a large finite distance in the other",
+            "evidence": {
+              "optiland": null,
+              "rayoptics": 10000000000.0,
+              "finite_distance_mm": 10000000000.0,
+              "estimated_image_shift_mm": 2.500039433934676e-07
+            }
+          }
+        ],
+        "first_order": [],
+        "rays": [
+          {
+            "category": "real_ray",
+            "field_index": 1,
+            "pupil": [
+              0.0,
+              1.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                0.0,
+                12.462392259679486
+              ],
+              "rayoptics": [
+                0.0,
+                12.458276748732676
+              ],
+              "distance_mm": 0.00411551094681073
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 1,
+            "pupil": [
+              0.0,
+              -1.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                0.0,
+                12.390854161596973
+              ],
+              "rayoptics": [
+                0.0,
+                12.393758219456648
+              ],
+              "distance_mm": 0.002904057859675291
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 1,
+            "pupil": [
+              1.0,
+              0.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                -0.021777114646706508,
+                12.4207691510366
+              ],
+              "rayoptics": [
+                -0.021479213432155364,
+                12.420961513383661
+              ],
+              "distance_mm": 0.0003546102172778732
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 2,
+            "pupil": [
+              0.0,
+              1.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                0.0,
+                18.161558601651922
+              ],
+              "rayoptics": [
+                0.0,
+                18.147667660456598
+              ],
+              "distance_mm": 0.013890941195324302
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 2,
+            "pupil": [
+              0.0,
+              -1.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                0.0,
+                18.08328902639503
+              ],
+              "rayoptics": [
+                0.0,
+                18.107974009082387
+              ],
+              "distance_mm": 0.02468498268735786
+            }
+          },
+          {
+            "category": "real_ray",
+            "field_index": 2,
+            "pupil": [
+              1.0,
+              0.0
+            ],
+            "ray": "marginal",
+            "untraced": [],
+            "missing": [],
+            "evidence": {
+              "optiland": [
+                -0.015607814282674326,
+                18.131482793900094
+              ],
+              "rayoptics": [
+                -0.016476233183680744,
+                18.1318180318787
+              ],
+              "distance_mm": 0.0009308790952244349
+            }
+          }
+        ]
+      },
+      "efl_mm_after": 50.00039433779174
+    },
+    {
+      "name": "pupil_coordinates",
+      "status": "RAN",
+      "hypothesis": "matched real-stop intercepts remove differences with the pupil vignetting map and iterative aimer held fixed",
+      "settings": {
+        "material_overrides": {
+          "3": {
+            "name": "F2",
+            "catalog": "hikari"
+          }
+        },
+        "ray_aiming": "iterative",
+        "object_distance_mm": null,
+        "ray_sampling": {
+          "stop_targets_mm": [
+            {
+              "field_index": 1,
+              "pupil": [
+                0.0,
+                1.0
+              ],
+              "xy": [
+                0.0,
+                3.7327685299196323
+              ]
+            },
+            {
+              "field_index": 1,
+              "pupil": [
+                0.0,
+                -1.0
+              ],
+              "xy": [
+                0.0,
+                -3.6932766851768806
+              ]
+            },
+            {
+              "field_index": 1,
+              "pupil": [
+                1.0,
+                0.0
+              ],
+              "xy": [
+                3.8119894976356603,
+                0.05280815827208851
+              ]
+            },
+            {
+              "field_index": 2,
+              "pupil": [
+                0.0,
+                1.0
+              ],
+              "xy": [
+                0.0,
+                3.5565227615831154
+              ]
+            },
+            {
+              "field_index": 2,
+              "pupil": [
+                0.0,
+                -1.0
+              ],
+              "xy": [
+                0.0,
+                -3.457595508930069
+              ]
+            },
+            {
+              "field_index": 2,
+              "pupil": [
+                1.0,
+                0.0
+              ],
+              "xy": [
+                3.7556399002939833,
+                0.07066531035180501
+              ]
+            }
+          ]
+        }
+      },
+      "kept": true,
+      "removed": 6,
+      "untraced_rays": [],
+      "result": {
+        "inputs": [
+          {
+            "category": "object_distance",
+            "surface": 0,
+            "detail": "object at infinity in one engine, at a large finite distance in the other",
+            "evidence": {
+              "optiland": null,
+              "rayoptics": 10000000000.0,
+              "finite_distance_mm": 10000000000.0,
+              "estimated_image_shift_mm": 2.500039433934676e-07
+            }
+          }
+        ],
+        "first_order": [],
+        "rays": []
+      },
+      "efl_mm_after": 50.00039433779174
+    }
+  ],
+  "causes": [
+    {
+      "category": "material_catalog",
+      "explanation": "The engines resolved a glass to different catalog data.",
+      "input_findings": [
+        {
+          "category": "material_catalog",
+          "surface": 3,
+          "detail": "different catalog",
+          "evidence": {
+            "optiland": {
+              "name": "F2",
+              "catalog": "schott"
+            },
+            "rayoptics": {
+              "name": "F2",
+              "catalog": "hikari"
+            },
+            "max_index_delta": 1.5029735671578948e-05,
+            "wavelengths_um": [
+              0.48,
+              0.55,
+              0.65
+            ]
+          }
+        }
+      ],
+      "explains": [
+        {
+          "category": "first_order",
+          "metric": "efl_mm",
+          "non_finite": [],
+          "evidence": {
+            "optiland": 49.999783071431914,
+            "rayoptics": 50.00039433779174,
+            "relative_delta": -1.2225230779107632e-05
+          }
+        },
+        {
+          "category": "first_order",
+          "metric": "fno_working",
+          "non_finite": [],
+          "evidence": {
+            "optiland": 4.999978307143191,
+            "rayoptics": 5.000039458208578,
+            "relative_delta": -1.2230116561604166e-05
+          }
+        }
+      ],
+      "confirmed_by": "material_catalog_swap"
+    },
+    {
+      "category": "ray_aiming",
+      "explanation": "Optiland's real-stop aiming removes the difference seen with paraxial aiming.",
+      "input_findings": [],
+      "explains": [
+        {
+          "category": "real_ray",
+          "field_index": 1,
+          "pupil": [
+            0.0,
+            0.0
+          ],
+          "ray": "chief",
+          "untraced": [],
+          "missing": [],
+          "evidence": {
+            "optiland": [
+              0.0,
+              12.419793932862506
+            ],
+            "rayoptics": [
+              0.0,
+              12.419492092144306
+            ],
+            "distance_mm": 0.0003018407181993865
+          }
+        },
+        {
+          "category": "real_ray",
+          "field_index": 2,
+          "pupil": [
+            0.0,
+            0.0
+          ],
+          "ray": "chief",
+          "untraced": [],
+          "missing": [],
+          "evidence": {
+            "optiland": [
+              0.0,
+              18.136027187630273
+            ],
+            "rayoptics": [
+              0.0,
+              18.138502488540404
+            ],
+            "distance_mm": 0.0024753009101310397
+          }
+        }
+      ],
+      "confirmed_by": "ray_aiming"
+    },
+    {
+      "category": "pupil_coordinates",
+      "explanation": "The same normalized pupil coordinates select different points on the real stop. Matching the measured stop intercept removes the image-intercept difference.",
+      "input_findings": [],
+      "explains": [
+        {
+          "category": "real_ray",
+          "field_index": 1,
+          "pupil": [
+            0.0,
+            1.0
+          ],
+          "ray": "marginal",
+          "untraced": [],
+          "missing": [],
+          "evidence": {
+            "optiland": [
+              0.0,
+              12.462392259679486
+            ],
+            "rayoptics": [
+              0.0,
+              12.458276748732676
+            ],
+            "distance_mm": 0.00411551094681073
+          }
+        },
+        {
+          "category": "real_ray",
+          "field_index": 1,
+          "pupil": [
+            0.0,
+            -1.0
+          ],
+          "ray": "marginal",
+          "untraced": [],
+          "missing": [],
+          "evidence": {
+            "optiland": [
+              0.0,
+              12.390854161596973
+            ],
+            "rayoptics": [
+              0.0,
+              12.393758219456648
+            ],
+            "distance_mm": 0.002904057859675291
+          }
+        },
+        {
+          "category": "real_ray",
+          "field_index": 1,
+          "pupil": [
+            1.0,
+            0.0
+          ],
+          "ray": "marginal",
+          "untraced": [],
+          "missing": [],
+          "evidence": {
+            "optiland": [
+              -0.021777114646706508,
+              12.4207691510366
+            ],
+            "rayoptics": [
+              -0.021479213432155364,
+              12.420961513383661
+            ],
+            "distance_mm": 0.0003546102172778732
+          }
+        },
+        {
+          "category": "real_ray",
+          "field_index": 2,
+          "pupil": [
+            0.0,
+            1.0
+          ],
+          "ray": "marginal",
+          "untraced": [],
+          "missing": [],
+          "evidence": {
+            "optiland": [
+              0.0,
+              18.161558601651922
+            ],
+            "rayoptics": [
+              0.0,
+              18.147667660456598
+            ],
+            "distance_mm": 0.013890941195324302
+          }
+        },
+        {
+          "category": "real_ray",
+          "field_index": 2,
+          "pupil": [
+            0.0,
+            -1.0
+          ],
+          "ray": "marginal",
+          "untraced": [],
+          "missing": [],
+          "evidence": {
+            "optiland": [
+              0.0,
+              18.08328902639503
+            ],
+            "rayoptics": [
+              0.0,
+              18.107974009082387
+            ],
+            "distance_mm": 0.02468498268735786
+          }
+        },
+        {
+          "category": "real_ray",
+          "field_index": 2,
+          "pupil": [
+            1.0,
+            0.0
+          ],
+          "ray": "marginal",
+          "untraced": [],
+          "missing": [],
+          "evidence": {
+            "optiland": [
+              -0.015607814282674326,
+              18.131482793900094
+            ],
+            "rayoptics": [
+              -0.016476233183680744,
+              18.1318180318787
+            ],
+            "distance_mm": 0.0009308790952244349
+          }
+        }
+      ],
+      "confirmed_by": "pupil_coordinates"
+    }
+  ],
+  "unresolved": [],
+  "input_differences_without_confirmed_effect": [
+    {
+      "category": "object_distance",
+      "explanation": "One engine places the object at infinity, the other at a large finite distance; the image shifts by about f^2/z and the working f/# changes with the conjugate.",
+      "findings": [
+        {
+          "category": "object_distance",
+          "surface": 0,
+          "detail": "object at infinity in one engine, at a large finite distance in the other",
+          "evidence": {
+            "optiland": null,
+            "rayoptics": 10000000000.0,
+            "finite_distance_mm": 10000000000.0,
+            "estimated_image_shift_mm": 2.4999783071902494e-07
+          }
+        }
+      ]
+    }
+  ],
+  "reference": {
+    "optiland": {
+      "efl_mm": 49.999783071431914,
+      "relative_delta": -1.2225230778965525e-05,
+      "agrees": false
+    },
+    "rayoptics": {
+      "efl_mm": 50.00039433779174,
+      "relative_delta": 1.4210742638544584e-16,
+      "agrees": true
+    },
+    "reference_efl_mm": 50.00039433779173
+  },
+  "limitations": [
+    "Optiland is the adjusted engine in every experiment; RayOptics is held fixed.",
+    "An experiment that removes a difference keeps its setting for the next one; one that removes nothing is reverted. A ray an experiment cannot trace is never credited to it; a ray that agreed before and cannot be traced under a kept setting stays unresolved.",
+    "Rays are compared at the primary wavelength: the chief ray and three pupil-edge rays per field.",
+    "Aberration coefficients, spot and MTF are not compared: the engines use different normalizations, and RayOptics has no MTF.",
+    "A confirmed cause explains the difference between the engines; it does not show which engine matches the manufacturer or OpticStudio unless a reference is supplied."
+  ]
+}

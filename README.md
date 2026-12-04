@@ -5,10 +5,28 @@
 
 Agent skills for optical design that you can check. An AI coding agent (Claude Code, Codex, an MCP client, or anything that reads `SKILL.md`) gets pinned, open-source optics engines, strict read-only handling of your lens files, a second engine that independently re-derives the numbers, and a diagnosis that tests causes and reports remaining differences.
 
+## One `.zmx`, two EFLs: the Cooke triplet
+
+Optiland 0.6.3 reads the public Cooke triplet sample with a paraxial EFL of 49.999783 mm at 550 nm. RayOptics reads 50.000394 mm, the value OpticStudio 22.2.2 gave for the same file. The diagnosis traces the 0.611 µm difference to the glass catalog: the file declares `GCAT HIKARI SCHOTT`, and Optiland 0.6.3 takes the F2 after surface 3 from Schott, while RayOptics takes it from Hikari. With only that glass switched to Hikari, Optiland also gives 50.000394 mm, matching RayOptics and the saved OpticStudio 22.2.2 EFL. The difference comes from importing the file, not from manufacturing tolerance.
+
+1. Without installing anything: read the [recorded report](docs/examples/cooke/README.md).
+2. Reproduce it: set up two Python 3.12 environments as in the [reproduction guide](docs/reproduce-cooke.md), then run on Linux (the guide also has the Windows PowerShell commands):
+
+   ```bash
+   .venv-design-optical-systems/bin/python skills/diagnose-optical-discrepancies/scripts/diagnose.py \
+     --input-zmx "$PWD/tests/data/cooke/cooke-6cd4da4.zmx" \
+     --reference-json "$PWD/tests/data/cooke/cooke-native-reference.json" \
+     --output-dir "$PWD/out/cooke-diagnosis"
+   ```
+
+Optiland and RayOptics run live on your machine; the OpticStudio value is a saved reference. You need no MCP server, agent client or OpticStudio license.
+
+## Skills
+
 | Skill | Engine | What it does |
 | --- | --- | --- |
 | [`design-optical-systems`](skills/design-optical-systems/SKILL.md) | [Optiland](https://github.com/optiland/optiland) 0.6.3 | Analyzes a sequential `.zmx` prescription: EFL, F-number, spot, OPD and FFT PSF/MTF. Qualifies each run with built-in Cooke checks (including a three-point radius sweep), independent OpticStudio Hubble values, and Double-Gauss/Hubble ZMX round-trips. |
-| [`cross-check-optical-designs`](skills/cross-check-optical-designs/SKILL.md) | [RayOptics](https://github.com/mjhoptics/ray-optics) @ `5009d93` | Independently loads the same `.zmx`, audits surfaces, stop, fields and glass-catalog resolution, and compares EFL and paraxial F-number against an Optiland report, or EFL and supplied paraxial/real working F-numbers against an OpticStudio reference. Returns `PASS`, `INSPECTED`, `MISMATCH` or `FAIL`. |
+| [`cross-check-optical-designs`](skills/cross-check-optical-designs/SKILL.md) | [RayOptics](https://github.com/mjhoptics/ray-optics) @ `383f38f4` | Independently loads the same `.zmx`, audits surfaces, stop, fields and glass-catalog resolution, and compares EFL and paraxial F-number against an Optiland report, or EFL and supplied paraxial/real working F-numbers against an OpticStudio reference. Returns `PASS`, `INSPECTED`, `MISMATCH` or `FAIL`. |
 | [`diagnose-optical-discrepancies`](skills/diagnose-optical-discrepancies/SKILL.md) | Optiland + RayOptics | Explains a disagreement: compares both imported prescriptions surface by surface, then tests first-order and real-ray differences with glass-catalog, object-distance, ray-aiming, field-vignetting and pupil-coordinate experiments. Returns `AGREE`, `EXPLAINED` or `UNRESOLVED` with confirmed causes. |
 | [`analyze-optical-designs`](skills/analyze-optical-designs/SKILL.md) | [Chromatix](https://github.com/chromatix-team/chromatix) + [Prysm](https://github.com/brandondube/prysm) (JAX) | Scalar wave optics: Fresnel/Fraunhofer/angular-spectrum propagation, pupil- and Zernike-based PSF/MTF/OTF, differentiable inverse design. Qualifies with energy-conservation, automatic-differentiation gradient and analytic diffraction-limited MTF checks. |
 | [`calibrate-spectral-wavelength`](skills/calibrate-spectral-wavelength/SKILL.md) | [RASCAL](https://github.com/jveitchmichaelis/rascal) 0.3.11 | Fits a pixel-to-wavelength polynomial from peak positions you supply and a lamp or custom line list. Reports every assignment and rejection, fit and holdout errors, and withholds the coefficients when a check fails. Qualified on a synthetic Hg/Ar/Ne spectrum, not on real lamp data. |
@@ -27,7 +45,7 @@ Every lens-design program imports a `.zmx` file a little differently. The three 
 
 | Sample | OpticStudio 22.2.2 EFL (mm) | RayOptics EFL (mm) | Optiland EFL (mm) | Diagnosis |
 | --- | --- | --- | --- | --- |
-| Cooke triplet | 50.000394 | 50.000394 | 49.999783 | The file declares `GCAT HIKARI SCHOTT`. OpticStudio and RayOptics take F2 from Hikari, Optiland 0.6.3 from Schott (index Δ ≈ 4.6e-6). With Hikari F2, Optiland gives 50.000394 mm. Optiland's main branch now resolves glasses from the file's GCAT catalogs ([optiland#930](https://github.com/optiland/optiland/issues/930)). |
+| Cooke triplet | 50.000394 | 50.000394 | 49.999783 | The file declares `GCAT HIKARI SCHOTT`. RayOptics takes F2 from Hikari, Optiland 0.6.3 from Schott (index Δ ≈ 4.6e-6). With Hikari F2, Optiland gives 50.000394 mm, matching RayOptics and the saved OpticStudio 22.2.2 EFL. On Optiland's unreleased `master` ([optiland#930](https://github.com/optiland/optiland/issues/930)), same-named glasses in the GCAT catalogs are ranked by the nd/Vd on the `GLAS` line, with GCAT order used only on a tie or when nd/Vd is missing or unusable. With the built-in catalogs, this file's `GLAS` values make Schott F2 the closer match, so `master` would still pick Schott F2 (worked out from the reader code and catalog coefficients, not run). |
 | Double-Gauss | 100.003748 | 100.003748 | 100.003748 | Four glasses lack an Optiland catalog label; RayOptics reports Schott and both engines evaluate the same sampled indices. |
 | Hubble | 57600.081 | 57600.081 | 57600.081 | RayOptics replaces the infinite object with a finite distance chosen for about 1 nm of image shift (about 3.3e15 mm here). The engines agree within tolerance and the diagnosis returns `AGREE`. |
 
