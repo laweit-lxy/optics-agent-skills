@@ -21,6 +21,10 @@ Optiland 0.6.3 reads the public Cooke triplet sample with a paraxial EFL of 49.9
 
 Optiland and RayOptics run live on your machine; the OpticStudio value is a saved reference. You need no MCP server, agent client or OpticStudio license.
 
+<img src="docs/cooke-case.svg" width="880" alt="Cooke triplet: the F2 glass catalog shifts the effective focal length by 0.611 µm, and matching pupil coordinates brings all 12 paired rays within tolerance.">
+
+> Cooke triplet at 550 nm. (a) Optiland 0.6.3 baseline meridional ray layout, five rays per field at 0°, 14° and 20°; lens heights follow the plotted ray envelope. (b) Paraxial effective focal length (EFL) relative to 50 mm; the OpticStudio 22.2.2 point is a saved reference. (c) Largest distance between paired Optiland and RayOptics image intercepts after each test, over 12 rays: 3 fields × (1 chief ray + 3 pupil-edge rays). Filled points are the baseline and retained settings; the open circle is a reverted trial. Object distance was not run because its estimated effect was below tolerance, so it has no point. The glass-catalog swap is kept because it makes EFL and working F/# agree; iterative ray aiming is kept because it clears both off-axis chief-ray differences, although the largest edge-ray difference grows. Numbers above the points count paired rays above the 10⁻⁴ mm tolerance.
+
 ## Skills
 
 | Skill | Engine | What it does |
@@ -41,7 +45,7 @@ The [starting-point catalog](lens-starting-points/README.md) includes five cente
 
 Every lens-design program imports a `.zmx` file a little differently. The three engines below evaluate the same prescriptions. The diagnosis changes one setting at a time in Optiland while holding RayOptics fixed. Differences the experiments do not remove stay unresolved:
 
-![How the diagnosis works: both engines probe the same .zmx, the reports are compared, and elimination experiments on Optiland either explain each difference or leave it unresolved](docs/diagnosis-flow.svg)
+<img src="docs/diagnosis-flow.svg" width="880" alt="Diagnostic workflow: Optiland and RayOptics read the same read-only Zemax prescription and their imports, first-order values and real rays are compared. No output difference above tolerance returns AGREE. Remaining output differences trigger tests on Optiland, run one at a time and kept only when they remove a difference, ending in EXPLAINED or UNRESOLVED. Incompatible inputs return UNRESOLVED without testing.">
 
 | Sample | OpticStudio 22.2.2 EFL (mm) | RayOptics EFL (mm) | Optiland EFL (mm) | Diagnosis |
 | --- | --- | --- | --- | --- |
