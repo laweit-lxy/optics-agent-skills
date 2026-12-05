@@ -6,7 +6,10 @@ import math
 
 import pytest
 
-from conftest import REPO, SAMPLES, read_report, run_entry, sample_reference, sample_zmx, sha256, unit_copy
+from conftest import (
+    FRONT_STOP_EFL_MM, FRONT_STOP_WAVELENGTHS_UM, FRONT_STOP_ZMX, REPO, SAMPLES,
+    front_stop_zmx, read_report, run_entry, sample_reference, sample_zmx, sha256, unit_copy,
+)
 
 pytest.importorskip("rayoptics", reason="install skills/cross-check-optical-designs/requirements.txt")
 
@@ -36,6 +39,37 @@ def test_matches_opticstudio_reference(name, out_dir):
     efl = report["model"]["first_order"]["efl"]
     assert math.isclose(efl, EXPECTED_EFL_MM[name], rel_tol=1e-9)
     assert report["comparison"]["relative_tolerance"] == 1e-4
+    assert report["model"]["import_corrections"] == []
+
+
+@pytest.mark.parametrize("pwav", [1, 2, 3])
+def test_imports_primary_wavelength_and_front_stop(pwav, out_dir):
+    source = front_stop_zmx(pwav, out_dir)
+    output = out_dir / "front-stop.json"
+    result = run_entry(ENTRY, "--input-zmx", source, "--output", output)
+    assert result.returncode == 0, result.stdout + result.stderr
+    report = read_report(output)
+    assert report["status"] == "INSPECTED", report["failed_checks"]
+    model = report["model"]
+    primary = [w["wavelength_nm"] for w in model["optical_spec"]["wavelengths"] if w["primary"]]
+    assert primary == pytest.approx([FRONT_STOP_WAVELENGTHS_UM[pwav - 1] * 1000.0])
+    assert model["sequential"]["stop_surface"] == 1
+    assert model["first_order"]["efl"] == pytest.approx(FRONT_STOP_EFL_MM[pwav - 1], rel=1e-9, abs=0)
+    corrected = {item["field"] for item in model["import_corrections"]}
+    assert corrected == ({"stop_surface"} if pwav == 2 else {"reference_wvl", "stop_surface"})
+
+
+def test_unresolved_stop_fails_inspection(out_dir):
+    source = out_dir / "no-stop.zmx"
+    source.write_text(FRONT_STOP_ZMX.read_text(encoding="utf-8").replace("  STOP\n", ""),
+                      encoding="utf-8")
+    output = out_dir / "no-stop.json"
+    result = run_entry(ENTRY, "--input-zmx", source, "--output", output)
+    assert result.returncode == 1, result.stdout + result.stderr
+    report = read_report(output)
+    assert report["status"] == "FAIL"
+    assert "stop_surface_resolved" in report["failed_checks"]
+    assert report["model"]["import_corrections"] == []
 
 
 def _unit_reports(out_dir, reference=None, **copy_options):

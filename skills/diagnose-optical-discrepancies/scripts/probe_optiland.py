@@ -142,7 +142,14 @@ def probe(path: Path, overrides: dict[str, dict], ray_aiming: str | None,
         "fields": {"normalized": fields, "max": float(optic.fields.max_field)},
         "stop_index": int(optic.surfaces.stop_index),
         "surfaces": surfaces,
-        "first_order": {"efl_mm": float(optic.paraxial.f2()), "fno_working": _working_fno(optic)},
+        "first_order": {
+            "efl_mm": float(optic.paraxial.f2()),
+            "fno_working": _working_fno(optic),
+            "efl_by_wavelength_mm": [
+                float(optic.paraxial.f2_range(1, optic.surfaces.num_surfaces - 2, wavelength=w))
+                for w in wavelengths
+            ],
+        },
         "rays": rays,
     }
 

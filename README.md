@@ -6,6 +6,8 @@
 
 Agent skills for optical design that you can check. An AI coding agent (Claude Code, Codex, an MCP client, or anything that reads `SKILL.md`) gets pinned, open-source optics engines, strict read-only handling of your lens files, a second engine that independently re-derives the numbers, and a diagnosis that tests causes and reports remaining differences.
 
+To run the lens tools without an AI client or an internet connection, see [Offline and NDA use](#offline-and-nda-use).
+
 What your agent can do with a local `.zmx` prescription:
 
 - **Analyze read-only**: compute EFL, F-number, spot, OPD, and FFT PSF/MTF with Optiland 0.6.3, verifying file SHA-256 before and after.
@@ -15,7 +17,7 @@ What your agent can do with a local `.zmx` prescription:
 
 ## One `.zmx`, two EFLs: the Cooke triplet
 
-Optiland 0.6.3 reads the public Cooke triplet sample with a paraxial EFL of 49.999783 mm at 550 nm. RayOptics reads 50.000394 mm, the value OpticStudio 22.2.2 gave for the same file. The diagnosis traces the 0.611 µm difference to the glass catalog: the file declares `GCAT HIKARI SCHOTT`, and Optiland 0.6.3 takes the F2 after surface 3 from Schott, while RayOptics takes it from Hikari. With only that glass switched to Hikari, Optiland also gives 50.000394 mm, matching RayOptics and the saved OpticStudio 22.2.2 EFL. The difference comes from importing the file, not from manufacturing tolerance.
+Optiland 0.6.3 reads the public Cooke triplet sample with a paraxial EFL of 49.999783 mm at 550 nm. RayOptics reads 50.000394 mm, the value OpticStudio 22.2.2 gave for the same file. The diagnosis traces the 0.611 µm difference to the glass catalog: the file declares `GCAT HIKARI SCHOTT`, and Optiland 0.6.3 takes the F2 after surface 3 from Schott, while RayOptics takes it from Hikari. With only that glass switched to Hikari, Optiland also gives 50.000394 mm, matching RayOptics and the saved OpticStudio 22.2.2 EFL. This is a format-import consistency regression case in which the 4.6×10⁻⁶ index difference is about 1/100 of SCHOTT's standard nd tolerance (±5×10⁻⁴, step 3 in SCHOTT TIE-29).
 
 1. Without installing anything: read the [recorded report](docs/examples/cooke/README.md), or run the live diagnosis in your browser with [Google Colab](https://colab.research.google.com/github/laweit-lxy/optics-agent-skills/blob/main/docs/examples/cooke/cooke_diagnosis_colab.ipynb).
 2. Reproduce locally: set up the two core Python 3.12 environments (`./scripts/setup-core.sh` on Linux/macOS or `.\scripts\setup-core.ps1` on Windows; manual commands in the [reproduction guide](docs/reproduce-cooke.md)), then run on Linux:
@@ -31,7 +33,7 @@ Optiland and RayOptics run live on your machine; the OpticStudio value is a save
 
 <img src="docs/cooke-case.svg" width="880" alt="Cooke triplet: the F2 glass catalog shifts the effective focal length by 0.611 µm, and matching pupil coordinates brings all 12 paired rays within tolerance.">
 
-> Cooke triplet at 550 nm. (a) Optiland 0.6.3 baseline meridional ray layout, five rays per field at 0°, 14° and 20°; lens heights follow the plotted ray envelope. (b) Paraxial effective focal length (EFL) relative to 50 mm; the OpticStudio 22.2.2 point is a saved reference. (c) Largest distance between paired Optiland and RayOptics image intercepts after each test, over 12 rays: 3 fields × (1 chief ray + 3 pupil-edge rays). Filled points are the baseline and retained settings; the open circle is a reverted trial. Object distance was not run because its estimated effect was below tolerance, so it has no point. The glass-catalog swap is kept because it makes EFL and working F/# agree; iterative ray aiming is kept because it clears both off-axis chief-ray differences, although the largest edge-ray difference grows. Numbers above the points count paired rays above the 10⁻⁴ mm tolerance.
+> A format-import consistency regression case. Cooke triplet at 550 nm. (a) Optiland 0.6.3 baseline meridional ray layout, five rays per field at 0°, 14° and 20°; lens heights follow the plotted ray envelope. (b) Paraxial effective focal length (EFL) relative to 50 mm; the OpticStudio 22.2.2 point is a saved reference. (c) Largest distance between paired Optiland and RayOptics image intercepts after each test, over 12 rays: 3 fields × (1 chief ray + 3 pupil-edge rays). Filled points are the baseline and retained settings; the open circle is a reverted trial. Object distance was not run because its estimated effect was below tolerance, so it has no point. The glass-catalog swap is kept because it makes EFL and working F/# agree; iterative ray aiming is kept because it clears both off-axis chief-ray differences, although the largest edge-ray difference grows. Numbers above the points count paired rays above the 10⁻⁴ mm tolerance.
 
 ## Skills
 
@@ -57,7 +59,7 @@ Every lens-design program imports a `.zmx` file a little differently. The three 
 
 | Sample | OpticStudio 22.2.2 EFL (mm) | RayOptics EFL (mm) | Optiland EFL (mm) | Diagnosis |
 | --- | --- | --- | --- | --- |
-| Cooke triplet | 50.000394 | 50.000394 | 49.999783 | The file declares `GCAT HIKARI SCHOTT`. RayOptics takes F2 from Hikari, Optiland 0.6.3 from Schott (index Δ ≈ 4.6e-6). With Hikari F2, Optiland gives 50.000394 mm, matching RayOptics and the saved OpticStudio 22.2.2 EFL. On Optiland's unreleased `master` ([optiland#930](https://github.com/optiland/optiland/issues/930)), same-named glasses in the GCAT catalogs are ranked by the nd/Vd on the `GLAS` line, with GCAT order used only on a tie or when nd/Vd is missing or unusable. With the built-in catalogs, this file's `GLAS` values make Schott F2 the closer match, so `master` would still pick Schott F2 (worked out from the reader code and catalog coefficients, not run). |
+| Cooke triplet | 50.000394 | 50.000394 | 49.999783 | The file declares `GCAT HIKARI SCHOTT`. RayOptics takes F2 from Hikari, Optiland 0.6.3 from Schott (index Δ ≈ 4.6e-6); about 1/100 of SCHOTT's standard nd tolerance. With Hikari F2, Optiland gives 50.000394 mm, matching RayOptics and the saved OpticStudio 22.2.2 EFL. On Optiland's unreleased `master` ([optiland#930](https://github.com/optiland/optiland/issues/930)), same-named glasses in the GCAT catalogs are ranked by the nd/Vd on the `GLAS` line, with GCAT order used only on a tie or when nd/Vd is missing or unusable. With the built-in catalogs, this file's `GLAS` values make Schott F2 the closer match, so `master` would still pick Schott F2 (worked out from the reader code and catalog coefficients, not run). |
 | Double-Gauss | 100.003748 | 100.003748 | 100.003748 | Four glasses lack an Optiland catalog label; RayOptics reports Schott and both engines evaluate the same sampled indices. |
 | Hubble | 57600.081 | 57600.081 | 57600.081 | RayOptics replaces the infinite object with a finite distance chosen for about 1 nm of image shift (about 3.3e15 mm here). The engines agree within tolerance and the diagnosis returns `AGREE`. |
 
@@ -142,6 +144,82 @@ python3 skills/diagnose-optical-discrepancies/scripts/diagnose.py \
 ```
 
 Paths must be absolute. Existing reports and non-empty output directories are never overwritten without `--force`. Source files are hashed before and after every run.
+
+## Offline and NDA use
+
+The Optiland analysis, RayOptics cross-check and two-engine diagnosis take local files and write local reports. The three entry scripts make no network requests, call no model API, and require neither an agent nor an MCP server. Once the engine environments are installed, you can disconnect from the network before running them.
+
+The `offline` jobs in the [regression workflow](https://github.com/laweit-lxy/optics-agent-skills/actions/workflows/ci.yml) use the public Cooke sample to test this. Both environments must pass a connectivity check before isolation and fail both the direct TCP and HTTPS probes afterward. Linux runs the tests in a network namespace without an external route. Windows blocks outbound connections from the two engine interpreters, including their base executables; the system DNS service is outside those rules, so DNS results are logged but do not decide the check. A Python audit hook separately checks for the monitored socket, DNS and HTTP calls while the tools run. The jobs publish the probe logs, audit log and reports.
+
+### Run directly from a terminal
+
+From the repository root after installing both engine environments, use absolute paths for inputs and outputs. The commands below use the public sample and saved OpticStudio reference. `--output` and `--output-dir` write reports, not changes to the `.zmx`; the tools compare the source SHA-256 before and after each run. Use new report paths when rerunning.
+
+Linux:
+
+```bash
+zmx="$PWD/tests/data/cooke/cooke-6cd4da4.zmx"
+ref="$PWD/tests/data/cooke/cooke-native-reference.json"
+out="$PWD/out/cooke-offline"
+.venv-design-optical-systems/bin/python -I skills/design-optical-systems/scripts/optiland_regression.py \
+  --input-zmx "$zmx" --output "$out/optiland.json"
+.venv-cross-check-optical-designs/bin/python -I skills/cross-check-optical-designs/scripts/rayoptics_crosscheck.py \
+  --input-zmx "$zmx" --reference-json "$ref" --output "$out/crosscheck.json"
+.venv-design-optical-systems/bin/python -I skills/diagnose-optical-discrepancies/scripts/diagnose.py \
+  --input-zmx "$zmx" --reference-json "$ref" --output-dir "$out/diagnosis"
+```
+
+Windows PowerShell:
+
+```powershell
+$zmx = "$PWD\tests\data\cooke\cooke-6cd4da4.zmx"
+$ref = "$PWD\tests\data\cooke\cooke-native-reference.json"
+$out = "$PWD\out\cooke-offline"
+.\.venv-design-optical-systems\Scripts\python.exe -I skills\design-optical-systems\scripts\optiland_regression.py `
+  --input-zmx "$zmx" --output "$out\optiland.json"
+.\.venv-cross-check-optical-designs\Scripts\python.exe -I skills\cross-check-optical-designs\scripts\rayoptics_crosscheck.py `
+  --input-zmx "$zmx" --reference-json "$ref" --output "$out\crosscheck.json"
+.\.venv-design-optical-systems\Scripts\python.exe -I skills\diagnose-optical-discrepancies\scripts\diagnose.py `
+  --input-zmx "$zmx" --reference-json "$ref" --output-dir "$out\diagnosis"
+```
+
+### Install on a disconnected machine
+
+On a connected machine with the same OS, architecture and Python 3.12 as the target, prepare separate sets of wheels for the two engines. RayOptics is pinned to a Git commit, not a PyPI release. Archive that exact source and build its wheel before transfer. Turn off Git line-ending conversion for this checkout: a wheel install has no recorded VCS commit, so the cross-check qualifies it by its [package SHA-256 manifest](skills/cross-check-optical-designs/references/runtime-lock.md#pinned-runtime).
+
+```bash
+bundle="$PWD/offline-bundle"
+checkout=$(mktemp -d)
+pin=383f38f4e9a8d22aa364adb1dd8e6345e2b791d0
+mkdir -p "$bundle/design" "$bundle/cross"
+python3.12 -m pip download --only-binary=:all: -r skills/design-optical-systems/requirements.txt --dest "$bundle/design"
+sed '/^rayoptics @ git+/d' skills/cross-check-optical-designs/requirements.txt > "$bundle/cross-requirements.txt"
+python3.12 -m pip download --only-binary=:all: -r "$bundle/cross-requirements.txt" --dest "$bundle/cross"
+git clone --config core.autocrlf=false https://github.com/mjhoptics/ray-optics.git "$checkout/ray-optics"
+git -C "$checkout/ray-optics" checkout --detach "$pin"
+git -C "$checkout/ray-optics" archive --format=zip --output="$bundle/ray-optics-$pin.zip" "$pin"
+python3.12 -m pip wheel --no-deps --wheel-dir "$bundle/cross" "$checkout/ray-optics"
+```
+
+Transfer `offline-bundle/` (including the source archive) and the optics-agent-skills checkout. In a fresh checkout on the disconnected machine, install only from the local wheels:
+
+```bash
+bundle="$PWD/offline-bundle"
+python3.12 -m venv .venv-design-optical-systems
+python3.12 -m venv .venv-cross-check-optical-designs
+.venv-design-optical-systems/bin/python -m pip install --no-index --find-links "$bundle/design" -r skills/design-optical-systems/requirements.txt
+.venv-cross-check-optical-designs/bin/python -m pip install --no-index --find-links "$bundle/cross" -r "$bundle/cross-requirements.txt" "$bundle"/cross/rayoptics-*.whl
+```
+
+On Windows you can use the bundle preparation commands in Git Bash with `py -3.12` in place of `python3.12`. For installation in PowerShell, use `py -3.12` to create the environments, `Scripts\python.exe` instead of `bin/python` inside each environment, and the exact RayOptics wheel path instead of the glob.
+
+With a wheel install, `engines.rayoptics.version` in `diagnosis.json` is `unknown` because pip did not install from Git. Check `engines.rayoptics.integrity.rayoptics_source_manifest.manifest_matches_frozen` for `true` to verify the pinned package files. A wheel built from a checkout converted to CRLF fails the source integrity check even at the right commit. Test the bundle in a fresh environment with the Cooke commands before relying on it; the `offline` CI jobs test running the tools, not preparing or installing this bundle.
+
+### Use with a local model
+
+A client that reads `SKILL.md` and supports a local OpenAI-compatible endpoint can run the skills with a local model. Alternatively, an MCP client can launch `optics-agent-skills serve` over stdio as shown above; stdio connects the client to the local server but does not choose the client's model or where it sends context. This repository does not test local-model client configurations.
+
+Diagnosis reports contain the full lens prescription, including radii, thicknesses and glasses. A cloud-model client can send any report or input it reads to its provider. Keep both `.zmx` files and reports out of cloud-model sessions when your data rules require it. Colab is a cloud runtime: do not upload restricted prescriptions or reports there.
 
 ## Tests
 

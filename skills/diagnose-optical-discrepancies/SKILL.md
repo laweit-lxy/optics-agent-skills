@@ -28,6 +28,8 @@ python <skill-dir>/scripts/diagnose.py --input-zmx /absolute/input.zmx --output-
 
 The output directory holds `diagnosis.json` and one `probe-*.json` per engine run. The command prints a one-line summary. The exit code is 0 for `AGREE` or `EXPLAINED`, 1 for `UNRESOLVED` and 2 for an input, safety or engine error.
 
+Probe reports include `first_order.efl_by_wavelength_mm` in `wavelengths_um` order. The RayOptics probe records any primary wavelength and stop corrections in `import_corrections`. Diagnosis uses the existing primary-wavelength metrics.
+
 ## How it works
 
 1. Probe both engines (schema `optics-probe/1`). Each probe records the surfaces it built (radius, thickness, material name and catalog, index at every wavelength), the stop, the wavelengths, the fields, the EFL, the working F-number from the paraxial marginal ray, and the image intercepts of the chief ray and three pupil-edge rays per field at the primary wavelength. The RayOptics probe converts lengths and height fields from the file's unit to mm. The probes record each ray's `effective_pupil` after field vignetting and `stop_xy_mm` for centered systems.

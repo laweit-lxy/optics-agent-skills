@@ -32,11 +32,14 @@ def probe(path: Path) -> dict:
     from rayoptics.raytr import trace
 
     with entry._rayoptics_runtime() as read_lens_file:
-        model, _ = read_lens_file(path)
+        model, import_info = read_lens_file(path)
+        corrections = entry._correct_zmx_import(model, path, import_info[0]["encoding"])
         sm, osp = model["sm"], model["osp"]
         _, mm = entry._system_units(model)  # *_mm fields are converted from system units
-        wavelengths_nm = [float(w) for w in osp["wvls"].wavelengths]
-        primary_nm = float(osp["wvls"].central_wvl)
+        spectral = osp["wvls"]
+        wavelengths_nm = [float(w) for w in spectral.wavelengths]
+        primary_index = spectral.reference_wvl
+        primary_nm = wavelengths_nm[primary_index]
         surfaces = []
         for index, ifc in enumerate(sm.ifcs):
             gap = sm.gaps[index] if index < len(sm.gaps) else None
@@ -54,6 +57,8 @@ def probe(path: Path) -> dict:
                              "thickness_mm": thickness, "material": material, "n": n})
         fields = osp["fov"].fields
         max_field = float(osp["fov"].value)
+        if sm.stop_surface is None:
+            raise entry.CrossCheckError("RayOptics stop surface is unresolved")
         stop_index = int(sm.stop_surface)
         centered = (not osp["fov"].is_wide_angle
                     and all(getattr(ifc, "decenter", None) is None for ifc in sm.ifcs))
@@ -72,10 +77,21 @@ def probe(path: Path) -> dict:
                              "wavelength_um": primary_nm / 1000.0,
                              "x_mm": float(point[0]) * mm, "y_mm": float(point[1]) * mm,
                              "error": None if error is None else type(error).__name__})
-        first_order = model["analysis_results"]["parax_data"][2]
+        first_order = model["analysis_results"]["parax_data"].fod
+        efl_by_wavelength = []
+        try:
+            for index in range(len(wavelengths_nm)):
+                spectral.reference_wvl = index
+                model.update_model()
+                efl = model["analysis_results"]["parax_data"].fod.efl
+                efl_by_wavelength.append(float(efl) * mm)
+        finally:
+            spectral.reference_wvl = primary_index
+            model.update_model()
         return {
             "engine": "rayoptics",
             "engine_version": entry._installed_commit() or "unknown",
+            "import_corrections": corrections,
             "settings": {"ray_aiming": "rayoptics default (chief ray aimed at stop center)",
                          "material_overrides": {}},
             "wavelengths_um": [w / 1000.0 for w in wavelengths_nm],
@@ -86,7 +102,8 @@ def probe(path: Path) -> dict:
             "stop_index": stop_index,
             "surfaces": surfaces,
             # RayOptics fno is the working f/# from the paraxial marginal ray slope.
-            "first_order": {"efl_mm": float(first_order.efl) * mm, "fno_working": float(first_order.fno)},
+            "first_order": {"efl_mm": float(first_order.efl) * mm, "fno_working": float(first_order.fno),
+                            "efl_by_wavelength_mm": efl_by_wavelength},
             "rays": rays,
         }
 

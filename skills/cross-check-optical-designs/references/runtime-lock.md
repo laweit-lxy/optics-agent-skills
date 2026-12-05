@@ -32,6 +32,13 @@ The first import after installing compiles upstream modules and prints about ten
 - RayOptics replaces an infinite object with a finite distance chosen for about 1 nm of image shift (f²/z, clamped to 1e10–1e20 in the file's unit) and records it in `import_info` as `inf object`: 1e10 mm for Cooke, 10000749588.2 mm for Double-Gauss, about 3.3e15 mm for Hubble. An explicitly finite object distance is kept unchanged.
 - A process-local Windows path shim, temporary cwd and Matplotlib cache, environment restoration, strict local paths, atomic output writing, source/reference hashes and explicit `--force` are retained. No installed package is patched; the catalog handler replacement is restored in `finally`.
 
+## ZMX primary wavelength and stop
+
+- `rayoptics/zemax/zmxread.py:302,364` ignores `PWAV` and selects the middle of the imported wavelength list. The adapter applies the file's `PWAV` when it refers to an imported wavelength and differs from the engine's selection.
+- `rayoptics/seq/sequential.py:306–313` leaves the stop unset when `set_stop` is called with only two interfaces loaded. This can discard `STOP` on `SURF 1`. The adapter applies the file's stop after all surfaces have loaded. An unresolved stop fails `stop_surface_resolved` in the cross-check.
+- After applying either correction, the adapter updates the in-memory model once. The cross-check records the changes in `model.import_corrections`, with `field`, `rayoptics_value`, `file_value`, and `reason`. For `reference_wvl`, the RayOptics value is a zero-based index and the file value is the one-based `PWAV` number. The RayOptics diagnostic probe records the same list as `import_corrections`.
+- `rayoptics/zemax/zmxread.py:359–363` removes a trailing wavelength of exactly 550 nm when the list has multiple wavelengths. The pinned import retains this behavior.
+
 ## Regression evidence
 
 The three samples in `tests/data/` pass the unchanged relative 1e-4 and absolute 1e-8 thresholds for EFL, paraxial F-number and real working F-number against independently measured OpticStudio 22.2.2 references (reproduced in OpticStudio 2024 R1 within `rtol=atol=1e-10`):

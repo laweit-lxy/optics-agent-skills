@@ -306,6 +306,57 @@ def _rayoptics_runtime() -> Iterator[Any]:
                 os.environ["MPLCONFIGDIR"] = old_config
 
 
+def _zmx_primary_and_stop(path: Path, encoding: str) -> tuple[int | None, int | None]:
+    """Return the file's PWAV and the SURF number marked STOP, when present."""
+    primary = stop = surface = None
+    with path.open(encoding=encoding) as source:
+        for line in source:
+            command, _, args = line.strip().partition(" ")
+            if command == "STOP":
+                stop = surface
+            elif command in {"PWAV", "SURF"}:
+                values = args.split()
+                try:
+                    index = int(values[0]) if values else None
+                except ValueError:
+                    index = None
+                if command == "PWAV":
+                    primary = index
+                else:
+                    surface = index
+    return primary, stop
+
+
+def _correct_zmx_import(model: Any, path: Path, encoding: str) -> list[dict[str, Any]]:
+    """Restore file declarations that the pinned importer missed."""
+    primary, stop = _zmx_primary_and_stop(path, encoding)
+    spectral = model["osp"]["wvls"]
+    sequential = model["sm"]
+    corrections = []
+    if (primary is not None and 1 <= primary <= len(spectral.wavelengths)
+            and spectral.reference_wvl != primary - 1):
+        corrections.append({
+            "field": "reference_wvl",
+            "rayoptics_value": spectral.reference_wvl,
+            "file_value": primary,
+            "reason": "RayOptics ignores PWAV and selects the middle wavelength",
+        })
+        spectral.reference_wvl = primary - 1
+    if stop is not None and sequential.stop_surface != stop:
+        original_stop = sequential.stop_surface
+        sequential.set_stop(stop)
+        if sequential.stop_surface != original_stop:
+            corrections.append({
+                "field": "stop_surface",
+                "rayoptics_value": original_stop,
+                "file_value": stop,
+                "reason": "Restore the file's STOP after all surfaces are loaded",
+            })
+    if corrections:
+        model.update_model()
+    return corrections
+
+
 def _system_units(model: Any) -> tuple[str, float]:
     """Return the model's length unit and its size in mm."""
     units = str(model.system_spec.dimensions).casefold()
@@ -574,7 +625,9 @@ def main() -> int:
 
     with _rayoptics_runtime() as read_lens_file:
         model, import_info = read_lens_file(source)
+        corrections = _correct_zmx_import(model, source, import_info[0]["encoding"])
         summary = _model_summary(model, import_info)
+        summary["import_corrections"] = corrections
 
     source_after = _sha256(source)
     reference_after = _sha256(reference) if reference else None
@@ -593,6 +646,7 @@ def main() -> int:
         "local_policy_manifest": policy_manifest["matches_pin"],
         "source_unchanged": source_before == source_after,
         "prescription_loaded": summary["sequential"]["surface_count"] >= 2,
+        "stop_surface_resolved": summary["sequential"]["stop_surface"] is not None,
         "first_order_metrics_finite": metrics_finite,
     }
 

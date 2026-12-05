@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from conftest import REPO, read_report, run_entry, sample_zmx, sha256
+from conftest import FRONT_STOP_EFL_MM, REPO, front_stop_zmx, read_report, run_entry, sample_zmx, sha256
 
 pytest.importorskip("optiland", reason="install skills/design-optical-systems/requirements.txt")
 
@@ -42,6 +42,18 @@ def test_analyzes_sample_zmx_read_only(name, out_dir):
     report = read_report(output)
     assert report["status"] == "PASS", report["failed_checks"]
     assert sha256(source) == before
+
+
+@pytest.mark.parametrize("pwav", [1, 2, 3])
+def test_front_stop_efl_at_primary_wavelength(pwav, out_dir):
+    source = front_stop_zmx(pwav, out_dir)
+    output = out_dir / "front-stop.json"
+    result = run_entry(ENTRY, "--input-zmx", source, "--output", output)
+    assert result.returncode == 0, result.stdout + result.stderr
+    report = read_report(output)
+    assert report["status"] == "PASS", report["failed_checks"]
+    efl = report["analysis"]["metrics"]["effective_focal_length_mm"]
+    assert efl == pytest.approx(FRONT_STOP_EFL_MM[pwav - 1], rel=1e-9, abs=0)
 
 
 def test_refuses_existing_output(out_dir):
