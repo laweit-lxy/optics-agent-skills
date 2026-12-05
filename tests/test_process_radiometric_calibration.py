@@ -42,3 +42,18 @@ def test_analytic_and_failure_regressions(out_dir):
     assert {name: stats['comparison']['status'] for name, stats in report['comparisons'].items()} == {
         'linear': 'AGREE', 'reciprocal': 'DISAGREE',
     }
+    nonlinearity = report['nonlinearity']
+    assert {k: v['status'] for k, v in nonlinearity['linear'].items()} == {
+        'k_at_top_level': 'AGREE', 'final_chain_q': 'AGREE',
+    }
+    assert nonlinearity['few_repeats']['status'] == 'DISAGREE'
+
+
+def test_nonlinearity_example(out_dir):
+    process = run('scripts/nonlinearity.py', '--input', SKILL / 'examples' / 'nonlinearity-input.json',
+                  '--output-dir', out_dir / 'example')
+    assert process.returncode == 0, process.stdout + process.stderr
+    result = read_report(out_dir / 'example' / 'report.json')['result']
+    assert result['chain']['status'] == 'AVAILABLE'
+    assert result['consistency']['status'] == 'CONSISTENT'
+    assert {v['status'] for v in result['uncertainty']['comparisons'].values()} == {'AGREE'}

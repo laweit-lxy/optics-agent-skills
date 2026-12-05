@@ -1,6 +1,6 @@
 ---
 name: process-radiometric-calibration
-description: Convolve a local spectral radiance table with a band spectral response function (SRF/RSR), then calculate top-of-atmosphere (TOA) reflectance and compare GUM and Monte Carlo uncertainty. Use for Landsat/Sentinel-style two-column SRF tables or a custom spectrometer's band response. Not for DN-to-radiance conversion, atmospheric correction, or pixel-to-wavelength calibration.
+description: Convolve a local spectral radiance table with a band spectral response function (SRF/RSR), then calculate top-of-atmosphere (TOA) reflectance; or measure detector nonlinearity from flux-addition readings (dark, beam A, beam B, both) and fit a relative response correction. Both compare GUM and Monte Carlo uncertainty. Use for Landsat/Sentinel-style two-column SRF tables, a custom spectrometer's band response, or a photodetector linearity calibration. Not for DN-to-radiance conversion, atmospheric correction, or pixel-to-wavelength calibration.
 ---
 
 # Process Radiometric Calibration
@@ -20,3 +20,13 @@ description: Convolve a local spectral radiance table with a band spectral respo
 ```
 
 Use `scripts/contract.py --output-dir <absolute-new-directory>` to qualify the runtime without processing input. Use `tests/regression.py --output-dir <absolute-new-directory>` to run the analytic regressions in fresh CLI processes with the same interpreter and flags.
+
+## Detector nonlinearity
+
+For flux-addition (superposition) readings, read `references/nonlinearity-schema.md` and supply raw repeat readings of the dark, A, B and AB states at each flux step, at least four per state, with a fit degree. Run `scripts/nonlinearity.py` with the same interpreter, flags and output rules:
+
+```bash
+<python> -X utf8 -I <skill-dir>/scripts/nonlinearity.py --input <skill-dir>/examples/nonlinearity-input.json --output-dir /absolute/new-output-dir
+```
+
+Require `status=PASS` and unchanged input hashes. Report the per-step L, the chain product Q with its uncertainty and significance when `chain.status` is `AVAILABLE`, the fitted correction table within `fit.measured_range`, the reduced chi-square, the chain–fit consistency, and the GUM/Monte Carlo comparisons. Read every warning: mixed amplifier ranges, imbalance, withheld chain, steps where Q is within two standard uncertainties of 1, and `DISAGREE` with few repeats. Do not extrapolate the correction. `references/methods-and-sources.md` gives the model and its limits.
