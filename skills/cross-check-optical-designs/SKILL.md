@@ -14,7 +14,7 @@ This skill only consumes reference JSON that already exists. It does not run `de
 - Accept only an absolute local `.zmx` path. Reject URLs, UNC paths, symlinks, and reparse points.
 - Hash the source before and after inspection. Never save, optimize, or overwrite the source prescription.
 - Write one new JSON report. Refuse existing outputs unless the user explicitly authorizes `--force`.
-- Keep the RayOptics source pinned, and the RefractiveIndex.INFO snapshot too when one is configured. Stop if an integrity gate fails.
+- Use the pinned RayOptics source and a local pinned RefractiveIndex.INFO snapshot. Stop if an integrity gate fails.
 - Treat `MISMATCH` as an investigation lead, not proof that either engine is wrong.
 
 ## Workflow
@@ -28,7 +28,7 @@ This skill only consumes reference JSON that already exists. It does not run `de
 
 ## Setup
 
-Install the pinned environment once from this skill's `requirements.txt` (see `references/runtime-lock.md`). Below, `<python>` is that environment's interpreter and `<skill-dir>` is this skill's folder.
+Install the pinned environment and prepare the local RefractiveIndex.INFO database once. Follow the [runtime lock](references/runtime-lock.md) for installation, database location and offline copying. Below, `<python>` is that environment's interpreter and `<skill-dir>` is this skill's folder.
 
 ## Run an inspection
 
@@ -36,7 +36,7 @@ Install the pinned environment once from this skill's `requirements.txt` (see `r
 <python> <skill-dir>/scripts/rayoptics_crosscheck.py --input-zmx /absolute/input.zmx --output /absolute/new-rayoptics-report.json
 ```
 
-`INSPECTED` requires the pinned runtime, any configured material snapshot, unchanged source, prescription load, and finite first-order checks to pass.
+`INSPECTED` requires the pinned runtime and material snapshot, unchanged source, prescription load, a resolved stop surface, and finite first-order metrics.
 
 ## Compare with Optiland or OpticStudio
 
@@ -48,10 +48,10 @@ Pass a JSON produced by `design-optical-systems` or an OpticStudio reference exp
 
 Interpret the exit and report status together:
 
-- `PASS` / exit 0: all integrity gates pass and every available EFL/F-number comparison is within tolerance.
+- `PASS` / exit 0: inspection gates pass and every required EFL/F-number comparison is within tolerance.
 - `INSPECTED` / exit 0: read-only inspection passed but no reference was supplied.
 - `MISMATCH` / exit 1: only the reference comparison failed; preserve the evidence and investigate.
-- `FAIL` / exit 1: a runtime, source, load, or finite-metric gate failed.
+- `FAIL` / exit 1: a required gate failed, such as `stop_surface_resolved` when the imported stop is still missing.
 - Input/safety error / exit 2: correct the request or paths; do not bypass the boundary silently.
 
 ## Tolerances
@@ -63,8 +63,9 @@ The defaults are relative 1e-4 and absolute 1e-8. They are the qualified thresho
 | Field | Meaning |
 | --- | --- |
 | `status` | `PASS`, `INSPECTED`, `MISMATCH` or `FAIL`; read with the exit code. |
-| `checks`, `failed_checks` | Integrity, source-hash, load and finite-metric gates, and the names of any that failed. |
+| `checks`, `failed_checks` | Required checks and the names of any that failed. |
 | `model.system_units` | The file's length unit. The report uses mm for lengths and height fields and 1/mm for curvatures (`optical_spec.field_units` says `mm` or `deg`); `model.import_info` keeps RayOptics' original units. |
+| `model.import_corrections` | Changes to the imported primary wavelength or stop based on the file declarations. An empty list indicates the import needed no correction. |
 | `model.catalog_resolution` | Per-surface glass name, declared GCAT catalog and resolved catalog. |
 | `model.metric_definitions` | How each compared quantity is defined. |
 | `model.working_f_number_analysis` | Real-ray working F-number result, or why it is unavailable. |
@@ -76,7 +77,7 @@ Native `working_f_number` (WFNO) compares to the RayOptics real-ray working F-nu
 ## Catalog and comparison rules
 
 - Named glass lookup uses the declared GCAT catalogs in order and exact glass names. Missing or unresolved named glasses fail; do not search unrelated catalogs or replace them with an nd/Vd model. Explicit MIRROR, ___BLANK and numeric-glass records keep the original parser path.
-- The entry verifies the installed RayOptics commit (or package manifest) and, when configured, the material snapshot before importing the engine, and records the policy digest. Do not modify installed packages or refresh a configured material database.
+- The entry verifies the installed RayOptics commit (or package manifest) and the local material snapshot before importing the engine, and records the policy digest. Keep installed packages and the material database unchanged during runs.
 - Real working F-number is qualified for centered on-axis analysis only: chief ray plus four vignetted pupil-edge rays, ignoring surface apertures as in the native WFNO definition. Unsupported geometry is reported as unavailable and cannot satisfy a required WFNO comparison.
 
 ## Scope limits

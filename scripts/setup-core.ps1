@@ -2,6 +2,7 @@
 .SYNOPSIS
 Set up the core two-engine Python 3.12 environments for lens analysis,
 independent cross-checking, and discrepancy diagnosis on Windows.
+Download the pinned RefractiveIndex.INFO database if it is missing.
 
 .EXAMPLE
 .\scripts\setup-core.ps1
@@ -55,6 +56,10 @@ foreach ($skill in @("design-optical-systems", "cross-check-optical-designs")) {
     & $venvPy -m pip install -r (Join-Path $Root "skills\$skill\requirements.txt")
     if ($LASTEXITCODE -ne 0) { throw "Failed installing requirements for $skill" }
 }
+
+$crossPy = Join-Path $Root ".venv-cross-check-optical-designs\Scripts\python.exe"
+& $crossPy -I (Join-Path $Root "skills\cross-check-optical-designs\scripts\setup_rii_database.py")
+if ($LASTEXITCODE -ne 0) { throw "Failed preparing the pinned RefractiveIndex.INFO database" }
 
 if ($WithMcp) {
     $venv = Join-Path $Root ".venv-mcp"

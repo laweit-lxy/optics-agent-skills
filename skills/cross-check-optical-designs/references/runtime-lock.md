@@ -7,16 +7,23 @@
 - Python 3.12; opticalglass 2.0.2, NumPy 2.5.5, SciPy 1.18.0; the full set is in `requirements.txt`.
 - The catalog/F-number policy `scripts/rayoptics_local_policy.py` is versioned with the entry; the report records its SHA-256.
 
-Install into a dedicated virtual environment (Git is required for the pinned source):
+From this skill's directory, install into a dedicated virtual environment and prepare the database while online (Git is required for the pinned RayOptics source):
 
 ```bash
 python3.12 -m venv .venv-cross-check-optical-designs
-.venv-cross-check-optical-designs/bin/python -m pip install -r requirements.txt   # Windows: .venv-cross-check-optical-designs\Scripts\python.exe
+.venv-cross-check-optical-designs/bin/python -m pip install -r requirements.txt
+.venv-cross-check-optical-designs/bin/python -I scripts/setup_rii_database.py
 ```
 
-## Optional material database
+On Windows use `.venv-cross-check-optical-designs\Scripts\python.exe` instead of `bin/python`. The repository's `setup-core` scripts run the same database setup step.
 
-GCAT lookups use the vendor catalogs bundled with opticalglass. A refractiveindex.info database snapshot is optional: set `OPTICS_SKILLS_RII_DB` to its root. When set, the entry checks the snapshot below and fails if it differs; when unset, the report records `configured: false`.
+## Material database
+
+opticalglass 2.0.2 calls `get_rii_libs()` when it initializes its central glass library, even for a ZMX that uses only bundled vendor catalogs. Upstream enables automatic download in that call. The cross-check adapter and diagnosis probe instead require a local snapshot and disable the upstream download function for the duration of the RayOptics runtime, restoring it on exit. They never install or update the database during a run.
+
+Setup and runtime use the same directory precedence: `OPTICS_SKILLS_RII_DB`, then `refractiveindexinfodb`, then `~/.refractiveindex.info-database`. Use a local directory containing the extracted `catalog-nk.yml`, `catalog-n2.yml` and `data/` at its root. Online setup downloads commit `a66ef8805cdb200973fc7ae9181587e1d89d14eb` when the directory is absent. It reuses a matching snapshot and refuses to overwrite an existing path that does not match. For a disconnected machine, copy the prepared directory and point `OPTICS_SKILLS_RII_DB` at the copy.
+
+The adapter checks `matches_pin` for the one selected directory before importing the engine. In the cross-check report, `configured: false` identifies use of the default path.
 
 - 4,174 files; `catalog-nk.yml` SHA-256 `3a4a18908b03b99e258f4f329d8fc56e7d79757902a5153a212508a19a146cf1`; `catalog-n2.yml` SHA-256 `42db48e7361281e863c9d1995081cf87ba945477ecdc6ab4aae090e4cee1ae92`.
 
@@ -31,6 +38,13 @@ The first import after installing compiles upstream modules and prints about ten
 - RayOptics keeps lengths in the file's unit (`model.system_units`). The report converts curvature to 1/mm and radii, thicknesses, first-order lengths (`efl`, `bfl`, `ffl`, `img_dist`, `img_ht`) and height fields to mm. F-numbers, magnification, indices and angle fields are unchanged. `model.import_info` keeps the original system units. The diagnosis probe uses the same units for its reported lengths.
 - RayOptics replaces an infinite object with a finite distance chosen for about 1 nm of image shift (f²/z, clamped to 1e10–1e20 in the file's unit) and records it in `import_info` as `inf object`: 1e10 mm for Cooke, 10000749588.2 mm for Double-Gauss, about 3.3e15 mm for Hubble. An explicitly finite object distance is kept unchanged.
 - A process-local Windows path shim, temporary cwd and Matplotlib cache, environment restoration, strict local paths, atomic output writing, source/reference hashes and explicit `--force` are retained. No installed package is patched; the catalog handler replacement is restored in `finally`.
+
+## ZMX primary wavelength and stop
+
+- `rayoptics/zemax/zmxread.py:302,364` ignores `PWAV` and selects the middle of the imported wavelength list. The adapter applies the file's `PWAV` when it refers to an imported wavelength and differs from the engine's selection.
+- `rayoptics/seq/sequential.py:306–313` leaves the stop unset when `set_stop` is called with only two interfaces loaded. This can discard `STOP` on `SURF 1`. The adapter applies the file's stop after all surfaces have loaded. An unresolved stop fails `stop_surface_resolved` in the cross-check.
+- After applying either correction, the adapter updates the in-memory model once. The cross-check records the changes in `model.import_corrections`, with `field`, `rayoptics_value`, `file_value`, and `reason`. For `reference_wvl`, the RayOptics value is a zero-based index and the file value is the one-based `PWAV` number. The RayOptics diagnostic probe records the same list as `import_corrections`.
+- `rayoptics/zemax/zmxread.py:359–363` removes a trailing wavelength of exactly 550 nm when the list has multiple wavelengths. The pinned import retains this behavior.
 
 ## Regression evidence
 

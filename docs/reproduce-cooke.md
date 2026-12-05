@@ -1,6 +1,6 @@
 # Reproduce the Cooke triplet EFL diagnosis
 
-Optiland 0.6.3 and RayOptics load the same Cooke triplet `.zmx` and report different paraxial EFLs at 550 nm: 49.999783 mm and 50.000394 mm. This guide reruns the diagnosis that explains the 0.611 µm difference. You need Python 3.12 and Git. You do not need an MCP server, an agent client or an OpticStudio license.
+Optiland 0.6.3 and RayOptics load the same Cooke triplet `.zmx` and report different paraxial EFLs at 550 nm: 49.999783 mm and 50.000394 mm. This guide reruns the diagnosis that explains the 0.611 µm difference. The example serves as a format-import consistency regression case. You need Python 3.12 and Git. You do not need an MCP server, an agent client or an OpticStudio license.
 
 What runs and what is stored:
 
@@ -18,6 +18,7 @@ python3.12 -m venv .venv-design-optical-systems
 .venv-design-optical-systems/bin/python -m pip install -r skills/design-optical-systems/requirements.txt
 python3.12 -m venv .venv-cross-check-optical-designs
 .venv-cross-check-optical-designs/bin/python -m pip install -r skills/cross-check-optical-designs/requirements.txt
+.venv-cross-check-optical-designs/bin/python -I skills/cross-check-optical-designs/scripts/setup_rii_database.py
 ```
 
 Run the diagnosis:
@@ -40,6 +41,7 @@ py -3.12 -m venv .venv-design-optical-systems
 .venv-design-optical-systems\Scripts\python.exe -m pip install -r skills\design-optical-systems\requirements.txt
 py -3.12 -m venv .venv-cross-check-optical-designs
 .venv-cross-check-optical-designs\Scripts\python.exe -m pip install -r skills\cross-check-optical-designs\requirements.txt
+.venv-cross-check-optical-designs\Scripts\python.exe -I skills\cross-check-optical-designs\scripts\setup_rii_database.py
 ```
 
 Run the diagnosis:
@@ -53,6 +55,7 @@ Run the diagnosis:
 
 ## Notes
 
+- After installing both engine environments and preparing the pinned RefractiveIndex.INFO database, you can disconnect from the network and run the diagnosis. If you installed RayOptics from a wheel, verify `manifest_matches_frozen: true` instead of the Git commit in the result table below. See [Offline and NDA use](../README.md#offline-and-nda-use).
 - `diagnose.py` uses only the standard library. It finds the two engine environments by their names `.venv-design-optical-systems` and `.venv-cross-check-optical-designs` in the repository root, and runs each engine there. For environments elsewhere, set `OPTICS_SKILLS_PYTHON_DESIGN` and `OPTICS_SKILLS_PYTHON_CROSSCHECK` to their interpreters.
 - The `.zmx` path must be absolute. The output directory must be new or empty. To rerun, choose a new directory, or add `--force` if you intend to replace the reports in it.
 - The `.zmx` and reference files are only read. Each engine hashes the `.zmx` before and after its run, and the diagnosis checks the hash again at the end.
@@ -83,7 +86,7 @@ The Optiland EFL with Hikari F2 is `efl_mm_after` of the `material_catalog_swap`
 
 ## What the result means
 
-The file declares `GCAT HIKARI SCHOTT`, and both catalogs contain a glass named F2. RayOptics takes the F2 after surface 3 from Hikari; Optiland 0.6.3 takes it from Schott. The two F2 indices differ by about 4.6e-6 at 550 nm, which moves the EFL by 0.611 µm. When the diagnosis gives Optiland the Hikari F2 and changes nothing else, Optiland reports 50.000394 mm, which matches RayOptics and the saved OpticStudio 22.2.2 EFL. The 0.611 µm is a difference in how the file is imported, not a manufacturing tolerance or a measure of lens quality.
+The file declares `GCAT HIKARI SCHOTT`, and both catalogs contain a glass named F2. RayOptics takes the F2 after surface 3 from Hikari; Optiland 0.6.3 takes it from Schott. The two F2 indices differ by about 4.6e-6 at 550 nm, which moves the EFL by 0.611 µm. When the diagnosis gives Optiland the Hikari F2 and changes nothing else, Optiland reports 50.000394 mm, which matches RayOptics and the saved OpticStudio 22.2.2 EFL. In this format-import consistency regression case, the 4.6×10⁻⁶ index difference is about 1/100 of SCHOTT's standard nd tolerance (±5×10⁻⁴, step 3). [SCHOTT TIE-29, §5, Table 3](https://media.schott.com/api/public/content/8afd09ccdf4243e890df9f875b1b5579)
 
 Optiland's unreleased `master` branch has since changed its `.zmx` import ([optiland#930](https://github.com/optiland/optiland/issues/930)). It looks for each glass in the file's GCAT catalogs; when several catalogs contain the same name, it picks the one whose nd and Vd best match the `GLAS` line, and uses GCAT order only on a tie or when the line's nd/Vd is missing or unusable. With the built-in catalogs, the F2 `GLAS` values in this file make Schott F2 the closer match, so `master` would still pick Schott F2. This follows from the reader code and catalog coefficients; this guide was not run against `master`, and the recorded run used Optiland 0.6.3.
 
@@ -93,7 +96,7 @@ The diagnosis also explains the real-ray differences (iterative ray aiming at th
 
 | Platform | Result | Run |
 | --- | --- | --- |
-| Windows 11 (ARM64, x64 Python 3.12.14 under emulation), PowerShell 7.7 | `EXPLAINED`, exit code 0; every value in the table above matched | 2026-12-04 UTC, commit `7e0e6e1`, fresh clone and fresh environments, steps above with `py -3.12` replaced by the interpreter path |
+| Windows 11 (ARM64, x64 Python 3.12.14 under emulation), PowerShell 7.7 | `EXPLAINED`, exit code 0; every value in the table above matched | 2026-12-04 UTC, commit `7e0e6e1`, fresh clone and environments created with the full interpreter path; before the explicit database setup step was added |
 | Linux | Not verified in this run | |
 
 The diagnosis tests in CI (`.github/workflows/ci.yml`) run on Ubuntu and Windows; they are separate from the run recorded here.

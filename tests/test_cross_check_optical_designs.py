@@ -3,10 +3,16 @@ from __future__ import annotations
 
 import json
 import math
+import runpy
+import subprocess
+import sys
 
 import pytest
 
-from conftest import REPO, SAMPLES, read_report, run_entry, sample_reference, sample_zmx, sha256, unit_copy
+from conftest import (
+    FRONT_STOP_EFL_MM, FRONT_STOP_WAVELENGTHS_UM, FRONT_STOP_ZMX, REPO, SAMPLES,
+    front_stop_zmx, read_report, run_entry, sample_reference, sample_zmx, sha256, unit_copy,
+)
 
 pytest.importorskip("rayoptics", reason="install skills/cross-check-optical-designs/requirements.txt")
 
@@ -32,10 +38,100 @@ def test_matches_opticstudio_reference(name, out_dir):
     report = read_report(output)
     assert report["status"] == "PASS", report["failed_checks"]
     assert report["software"]["rayoptics_source_manifest"]["matches_pin"]
+    assert report["software"]["refractiveindex_info_snapshot"]["matches_pin"]
     assert sha256(source) == before == report["source"]["sha256_after"]
     efl = report["model"]["first_order"]["efl"]
     assert math.isclose(efl, EXPECTED_EFL_MM[name], rel_tol=1e-9)
     assert report["comparison"]["relative_tolerance"] == 1e-4
+    assert report["model"]["import_corrections"] == []
+
+
+@pytest.mark.parametrize("location, use_probe", [
+    ("default", False), ("upstream", False), ("override", False), ("upstream", True),
+])
+def test_missing_rii_database_fails_without_network(location, use_probe, out_dir, monkeypatch):
+    home = out_dir / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.delenv("OPTICS_SKILLS_RII_DB", raising=False)
+    monkeypatch.delenv("refractiveindexinfodb", raising=False)
+    if location == "default":
+        missing = home / ".refractiveindex.info-database"
+    else:
+        missing = out_dir / "missing-rii-db"
+        if location == "upstream":
+            monkeypatch.setenv("refractiveindexinfodb", str(missing))
+        else:
+            monkeypatch.setenv("OPTICS_SKILLS_RII_DB", str(missing))
+            monkeypatch.setenv("refractiveindexinfodb", str(out_dir / "lower-priority-db"))
+
+    audit_log = out_dir / "network-audit.log"
+    monkeypatch.setenv("OFFLINE_AUDIT_LOG", str(audit_log))
+    script = (REPO / "skills/diagnose-optical-discrepancies/scripts/probe_rayoptics.py"
+              if use_probe else ENTRY)
+    output = out_dir / "report.json"
+    result = subprocess.run(
+        [sys.executable, "-X", "utf8", "-I", "-c",
+         'import runpy, sys; runpy.run_path(sys.argv.pop(1)); sys.argv.pop(0); '
+         'runpy.run_path(sys.argv[0], run_name="__main__")',
+         str(REPO / "tests/offline/sitecustomize.py"), str(script),
+         "--input-zmx", str(sample_zmx("cooke")), "--output", str(output)],
+        capture_output=True, text=True, encoding="utf-8", timeout=60,
+    )
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert f"RefractiveIndex.INFO database is missing at {missing}" in result.stderr
+    assert "Run setup-core while online" in result.stderr
+    assert not output.exists()
+    assert not audit_log.exists() or not audit_log.read_bytes()
+
+
+def test_rii_download_guard_is_scoped(out_dir, monkeypatch):
+    from opticalglass import rii_download
+
+    entry = runpy.run_path(str(ENTRY))
+    monkeypatch.setenv("OPTICS_SKILLS_RII_DB", str(entry["_rii_db_root"]()))
+    monkeypatch.setenv("refractiveindexinfodb", str(out_dir / "lower-priority-db"))
+
+    def unexpected_download(*args, **kwargs):
+        pytest.fail("entered the upstream download function")
+
+    monkeypatch.setattr(rii_download, "download_database", unexpected_download)
+    missing = out_dir / "missing-rii-db"
+    with pytest.raises(entry["CrossCheckError"], match="download disabled at runtime"):
+        with entry["_rayoptics_runtime"]():
+            rii_download.ensure_database(missing, True, False, None)
+    assert rii_download.download_database is unexpected_download
+
+
+@pytest.mark.parametrize("pwav", [1, 2, 3])
+def test_imports_primary_wavelength_and_front_stop(pwav, out_dir):
+    source = front_stop_zmx(pwav, out_dir)
+    output = out_dir / "front-stop.json"
+    result = run_entry(ENTRY, "--input-zmx", source, "--output", output)
+    assert result.returncode == 0, result.stdout + result.stderr
+    report = read_report(output)
+    assert report["status"] == "INSPECTED", report["failed_checks"]
+    model = report["model"]
+    primary = [w["wavelength_nm"] for w in model["optical_spec"]["wavelengths"] if w["primary"]]
+    assert primary == pytest.approx([FRONT_STOP_WAVELENGTHS_UM[pwav - 1] * 1000.0])
+    assert model["sequential"]["stop_surface"] == 1
+    assert model["first_order"]["efl"] == pytest.approx(FRONT_STOP_EFL_MM[pwav - 1], rel=1e-9, abs=0)
+    corrected = {item["field"] for item in model["import_corrections"]}
+    assert corrected == ({"stop_surface"} if pwav == 2 else {"reference_wvl", "stop_surface"})
+
+
+def test_unresolved_stop_fails_inspection(out_dir):
+    source = out_dir / "no-stop.zmx"
+    source.write_text(FRONT_STOP_ZMX.read_text(encoding="utf-8").replace("  STOP\n", ""),
+                      encoding="utf-8")
+    output = out_dir / "no-stop.json"
+    result = run_entry(ENTRY, "--input-zmx", source, "--output", output)
+    assert result.returncode == 1, result.stdout + result.stderr
+    report = read_report(output)
+    assert report["status"] == "FAIL"
+    assert "stop_surface_resolved" in report["failed_checks"]
+    assert report["model"]["import_corrections"] == []
 
 
 def _unit_reports(out_dir, reference=None, **copy_options):

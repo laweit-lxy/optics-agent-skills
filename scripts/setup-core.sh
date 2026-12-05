@@ -16,6 +16,7 @@ for arg in "$@"; do
     --with-mcp) WITH_MCP=1 ;;
     -h|--help)
       echo "Usage: $0 [--with-mcp]"
+      echo "Downloads the pinned RefractiveIndex.INFO database if it is missing."
       echo "Environment: PYTHON=/path/to/python3.12 (default: python3.12)"
       exit 0
       ;;
@@ -41,6 +42,8 @@ for skill in design-optical-systems cross-check-optical-designs; do
   "$PYTHON" -m venv "$venv"
   "$venv/bin/python" -m pip install -r "$ROOT/skills/$skill/requirements.txt"
 done
+"$ROOT/.venv-cross-check-optical-designs/bin/python" -I \
+  "$ROOT/skills/cross-check-optical-designs/scripts/setup_rii_database.py"
 
 if [ "$WITH_MCP" -eq 1 ]; then
   venv="$ROOT/.venv-mcp"

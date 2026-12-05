@@ -58,6 +58,13 @@ jobs:
           python -m venv .venv-ci
           .venv-ci/$bin/python -m pip install -r skills/${{ matrix.skill }}/requirements.txt pytest
           echo "TEST_PYTHON=$PWD/.venv-ci/$bin/python" >> "$GITHUB_ENV"
+      - name: Prepare RayOptics database online
+        if: matrix.skill == 'cross-check-optical-designs'
+        shell: bash
+        run: |
+          export OPTICS_SKILLS_RII_DB="$PWD/.venv-ci/rii-db"
+          "$TEST_PYTHON" -I skills/cross-check-optical-designs/scripts/setup_rii_database.py
+          echo "OPTICS_SKILLS_RII_DB=$OPTICS_SKILLS_RII_DB" >> "$GITHUB_ENV"
       - name: Run regression tests
         shell: bash
         run: '"$TEST_PYTHON" -m pytest -v ${{ matrix.tests }}'
@@ -117,6 +124,9 @@ jobs:
             python -m venv ".venv-$skill"
             ".venv-$skill/$bin/python" -m pip install -r "skills/$skill/requirements.txt" pytest
           done
+          export OPTICS_SKILLS_RII_DB="$PWD/.venv-cross-check-optical-designs/rii-db"
+          ".venv-cross-check-optical-designs/$bin/python" -I skills/cross-check-optical-designs/scripts/setup_rii_database.py
+          echo "OPTICS_SKILLS_RII_DB=$OPTICS_SKILLS_RII_DB" >> "$GITHUB_ENV"
           echo "TEST_PYTHON=$PWD/.venv-design-optical-systems/$bin/python" >> "$GITHUB_ENV"
       - name: Run diagnosis tests
         # Fail rather than skip when an engine environment is missing.
@@ -126,3 +136,156 @@ jobs:
         env:
           PYTHONUTF8: "1"
           PYTHONPATH: src
+
+  offline:
+    name: offline / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    env:
+      OFFLINE_RULE_GROUP: optics-offline-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            skills/design-optical-systems/requirements.txt
+            skills/cross-check-optical-designs/requirements.txt
+      - name: Install engines and confirm online connectivity
+        run: |
+          bin=$([ "$RUNNER_OS" = "Windows" ] && echo Scripts || echo bin)
+          evidence="$RUNNER_TEMP/optics-offline"
+          mkdir -p "$evidence"
+          touch "$evidence/network-audit.log"
+          for skill in design-optical-systems cross-check-optical-designs; do
+            python -m venv ".venv-$skill"
+            exe=".venv-$skill/$bin/python"
+            "$exe" -m pip install -r "skills/$skill/requirements.txt" pytest
+            "$exe" -I -c 'import pathlib, shutil, sysconfig; shutil.copyfile("tests/offline/sitecustomize.py", pathlib.Path(sysconfig.get_path("purelib")) / "sitecustomize.py")'
+            "$exe" -I tests/offline/probe_net.py | tee "$evidence/probe-online-$skill.txt"
+            grep -qE '^NET=UP[[:space:]]*$' "$evidence/probe-online-$skill.txt"
+          done
+          OPTICS_SKILLS_RII_DB="$PWD/.venv-cross-check-optical-designs/rii-db" \
+            ".venv-cross-check-optical-designs/$bin/python" -I skills/cross-check-optical-designs/scripts/setup_rii_database.py
+      - name: Block outbound connections from both engine interpreters on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Write-Host 'Initial firewall profiles:'
+          Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultOutboundAction
+          Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled True
+          Write-Host 'Firewall profiles used for the isolation test:'
+          Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultOutboundAction
+          $executables = foreach ($skill in 'design-optical-systems', 'cross-check-optical-designs') {
+            $launcher = (Get-Item -LiteralPath ".venv-$skill\Scripts\python.exe").FullName
+            $base = & $launcher -I -c 'import sys; print(sys._base_executable)'
+            if ($LASTEXITCODE -ne 0) { throw "Could not resolve base interpreter for $skill" }
+            $launcher
+            (Get-Item -LiteralPath $base).FullName
+          }
+          $executables | Sort-Object -Unique | ForEach-Object {
+            New-NetFirewallRule -DisplayName "Offline Python: $_" -Group $env:OFFLINE_RULE_GROUP `
+              -Direction Outbound -Action Block -Program $_ -Profile Any | Out-Null
+          }
+          Get-NetFirewallRule -Group $env:OFFLINE_RULE_GROUP |
+            Get-NetFirewallApplicationFilter | Format-List Program
+          # A non-Python process still has network access on the runner.
+          curl.exe -fsSI --max-time 15 https://github.com/
+          if ($LASTEXITCODE -ne 0) { throw 'Runner connectivity control failed' }
+      - name: Prove isolation and run Cooke and diagnosis tests offline
+        run: |
+          run=(bash -e -o pipefail -s -- "$RUNNER_TEMP/optics-offline")
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            run=(sudo unshare --net -- sudo -E -H -u "$(id -un)" "${run[@]}")
+          fi
+          "${run[@]}" <<'OFFLINE'
+          evidence=$1
+          bin=Scripts
+          # The outer sudo can reset the runner's environment variables.
+          if [[ "$(uname -s)" == Linux ]]; then
+            bin=bin
+            { ip -brief link; ip route; } | tee "$evidence/linux-network.txt"
+          fi
+          design=".venv-design-optical-systems/$bin/python"
+          cross=".venv-cross-check-optical-designs/$bin/python"
+          for skill in design-optical-systems cross-check-optical-designs; do
+            exe=".venv-$skill/$bin/python"
+            "$exe" -I tests/offline/probe_net.py | tee "$evidence/probe-offline-$skill.txt"
+            grep -qE '^NET=DOWN[[:space:]]*$' "$evidence/probe-offline-$skill.txt"
+
+            # Prove the hook loads and can log and exit inside the isolated run.
+            control="$evidence/audit-control-$skill.log"
+            status=0
+            OFFLINE_AUDIT_LOG="$control" "$exe" -I -c 'import sys; sys.audit("socket.connect")' || status=$?
+            test "$status" -eq 86
+            grep -qE '^socket\.connect[[:space:]]*$' "$control"
+          done
+
+          export OFFLINE_AUDIT_LOG="$evidence/network-audit.log"
+          export OPTICS_SKILLS_RII_DB="$PWD/.venv-cross-check-optical-designs/rii-db"
+          zmx="$PWD/tests/data/cooke/cooke-6cd4da4.zmx"
+          reference="$PWD/tests/data/cooke/cooke-native-reference.json"
+          "$design" -I -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$zmx" > "$evidence/cooke-sha256.txt"
+          "$design" -I skills/design-optical-systems/scripts/optiland_regression.py \
+            --input-zmx "$zmx" --output "$evidence/cooke-optiland.json"
+          "$cross" -I skills/cross-check-optical-designs/scripts/rayoptics_crosscheck.py \
+            --input-zmx "$zmx" --reference-json "$reference" --output "$evidence/cooke-crosscheck.json"
+          "$design" -I skills/diagnose-optical-discrepancies/scripts/diagnose.py \
+            --input-zmx "$zmx" --reference-json "$reference" --output-dir "$evidence/cooke-diagnosis"
+          "$design" -I - "$zmx" "$evidence" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+
+          zmx, evidence = map(Path, sys.argv[1:])
+          before = (evidence / "cooke-sha256.txt").read_text().strip()
+          after = hashlib.sha256(zmx.read_bytes()).hexdigest()
+          if before != after:
+              sys.exit("Cooke input SHA-256 changed")
+          for name, expected in (
+              ("cooke-optiland.json", "PASS"),
+              ("cooke-crosscheck.json", "PASS"),
+              ("cooke-diagnosis/diagnosis.json", "EXPLAINED"),
+          ):
+              report = json.loads((evidence / name).read_text(encoding="utf-8"))
+              if report["status"] != expected:
+                  sys.exit(f"{name}: expected {expected}, got {report['status']}")
+              # Optiland keeps the input hashes in its analysis block.
+              source = report["analysis"]["source"] if name == "cooke-optiland.json" else report["source"]
+              if any(source[key] != before for key in ("sha256_before", "sha256_after")):
+                  sys.exit(f"{name}: unexpected source SHA-256")
+              print(f"{name}: {expected}, input SHA-256 {before} unchanged")
+          PY
+          "$design" -I -m pytest -v tests/test_diagnose_optical_discrepancies.py
+          OFFLINE
+      - name: Verify the engine network audit log is empty
+        if: always()
+        run: |
+          log="$RUNNER_TEMP/optics-offline/network-audit.log"
+          test -f "$log"
+          if [[ -s "$log" ]]; then
+            cat "$log"
+            exit 1
+          fi
+          echo 'No monitored Python network audit events'
+      - name: Remove Windows firewall rules
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-NetFirewallRule -Group $env:OFFLINE_RULE_GROUP -ErrorAction SilentlyContinue |
+            Remove-NetFirewallRule
+      - name: Upload offline test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-${{ matrix.os }}
+          path: ${{ runner.temp }}/optics-offline
