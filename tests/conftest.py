@@ -11,6 +11,9 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 DATA = REPO / "tests" / "data"
 SAMPLES = ("cooke", "double-gauss", "hubble")
+FRONT_STOP_ZMX = REPO / "tests" / "fixtures" / "front-stop" / "front-stop-doublet-schott.zmx"
+FRONT_STOP_WAVELENGTHS_UM = (0.4861327, 0.5875618, 0.6562725)
+FRONT_STOP_EFL_MM = (101.22923505, 101.24227094, 101.31938360)
 
 
 def sample_zmx(name: str) -> Path:
@@ -19,6 +22,15 @@ def sample_zmx(name: str) -> Path:
 
 def sample_reference(name: str) -> Path:
     return DATA / name / f"{name}-native-reference.json"
+
+
+def front_stop_zmx(pwav: int, out_dir: Path) -> Path:
+    if pwav == 2:
+        return FRONT_STOP_ZMX
+    source = FRONT_STOP_ZMX.read_text(encoding="utf-8")
+    target = out_dir / f"front-stop-pwav-{pwav}.zmx"
+    target.write_text(source.replace("\nPWAV 2\n", f"\nPWAV {pwav}\n"), encoding="utf-8")
+    return target
 
 
 def unit_copy(source: Path, target: Path, unit: str, object_distance_mm: float | None = None,

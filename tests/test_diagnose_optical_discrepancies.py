@@ -12,7 +12,10 @@ import sys
 
 import pytest
 
-from conftest import REPO, SAMPLES, read_report, sample_reference, sample_zmx, sha256, unit_copy
+from conftest import (
+    FRONT_STOP_EFL_MM, FRONT_STOP_WAVELENGTHS_UM, FRONT_STOP_ZMX, REPO, SAMPLES,
+    read_report, run_entry, sample_reference, sample_zmx, sha256, unit_copy,
+)
 
 from optics_agent_skills import engines
 
@@ -37,6 +40,23 @@ EXPECTED = {
     "hubble": ("AGREE", set()),
 }
 COOKE_EFL_HIKARI_MM = 50.00039433779174
+
+
+def test_front_stop_diagnosis_agrees_at_all_wavelengths(out_dir):
+    result = run_entry(DIAGNOSE, "--input-zmx", FRONT_STOP_ZMX, "--output-dir", out_dir)
+    assert result.returncode == 0, result.stdout + result.stderr
+    report = read_report(out_dir / "diagnosis.json")
+    assert report["status"] == "AGREE"
+    assert report["causes"] == []
+    optiland = read_report(out_dir / "probe-optiland.json")
+    rayoptics = read_report(out_dir / "probe-rayoptics.json")
+    for probe in (optiland, rayoptics):
+        assert probe["wavelengths_um"] == pytest.approx(FRONT_STOP_WAVELENGTHS_UM)
+        assert probe["first_order"]["efl_by_wavelength_mm"] == pytest.approx(
+            FRONT_STOP_EFL_MM, rel=1e-9, abs=0)
+    assert optiland["first_order"]["efl_by_wavelength_mm"] == pytest.approx(
+        rayoptics["first_order"]["efl_by_wavelength_mm"], rel=1e-9, abs=0)
+    assert [item["field"] for item in rayoptics["import_corrections"]] == ["stop_surface"]
 
 
 @pytest.fixture(scope="module")
@@ -89,7 +109,9 @@ def test_rayoptics_probe_reports_millimetres(options, out_dir):
     ray_atol_mm = 1e-9 if options else 1e-8
     for unit in ("IN", "INCH"):
         probe = probes[unit]
-        assert probe["first_order"] == pytest.approx(base["first_order"], rel=1e-9)
+        assert probe["first_order"] == {
+            key: pytest.approx(value, rel=1e-9) for key, value in base["first_order"].items()
+        }
         assert probe["fields"]["max"] == pytest.approx(base["fields"]["max"], rel=1e-9)
         assert probe["fields"]["normalized"] == base["fields"]["normalized"]
         for a, b in zip(base["surfaces"], probe["surfaces"], strict=True):

@@ -16,7 +16,7 @@ Use this skill when two engines give different numbers for one `.zmx` file and t
 
 ## Setup
 
-The probes reuse the pinned environments of `design-optical-systems` (Optiland) and `cross-check-optical-designs` (RayOptics); install both from their `requirements.txt`. The diagnosis itself is standard library only and runs with any Python 3.10+. It finds the engine interpreters through `OPTICS_SKILLS_PYTHON_DESIGN` and `OPTICS_SKILLS_PYTHON_CROSSCHECK`, falling back to `<repo>/.venv-design-optical-systems` and `<repo>/.venv-cross-check-optical-designs`.
+Install the pinned Optiland and RayOptics environments and prepare the local RefractiveIndex.INFO database before running the diagnosis. Use the repository's `setup-core` scripts or see the [RayOptics runtime lock](../cross-check-optical-designs/references/runtime-lock.md#material-database) for manual database setup. The diagnosis itself is standard library only and runs with any Python 3.10+. It finds the engine interpreters through `OPTICS_SKILLS_PYTHON_DESIGN` and `OPTICS_SKILLS_PYTHON_CROSSCHECK`, falling back to `<repo>/.venv-design-optical-systems` and `<repo>/.venv-cross-check-optical-designs`.
 
 ## Run
 
@@ -27,6 +27,8 @@ python <skill-dir>/scripts/diagnose.py --input-zmx /absolute/input.zmx --output-
 `--reference-json` is optional. It takes an OpticStudio reference in the format of the repository's `tests/data/*/*-native-reference.json` and adds a per-engine EFL agreement. If the user gives no output directory, use `<current working directory>/optics-diagnosis/<zmx stem>-<UTC yyyyMMddTHHmmssZ>/` and report it.
 
 The output directory holds `diagnosis.json` and one `probe-*.json` per engine run. The command prints a one-line summary. The exit code is 0 for `AGREE` or `EXPLAINED`, 1 for `UNRESOLVED` and 2 for an input, safety or engine error.
+
+Probe reports include `first_order.efl_by_wavelength_mm` in `wavelengths_um` order. The RayOptics probe records any primary wavelength and stop corrections in `import_corrections`. Diagnosis uses the existing primary-wavelength metrics.
 
 ## How it works
 
