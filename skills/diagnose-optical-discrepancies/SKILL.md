@@ -16,7 +16,7 @@ Use this skill when two engines give different numbers for one `.zmx` file and t
 
 ## Setup
 
-The probes reuse the pinned environments of `design-optical-systems` (Optiland) and `cross-check-optical-designs` (RayOptics); install both from their `requirements.txt`. The diagnosis itself is standard library only and runs with any Python 3.10+. It finds the engine interpreters through `OPTICS_SKILLS_PYTHON_DESIGN` and `OPTICS_SKILLS_PYTHON_CROSSCHECK`, falling back to `<repo>/.venv-design-optical-systems` and `<repo>/.venv-cross-check-optical-designs`.
+Install the pinned Optiland and RayOptics environments and prepare the local RefractiveIndex.INFO database before running the diagnosis. Use the repository's `setup-core` scripts or see the [RayOptics runtime lock](../cross-check-optical-designs/references/runtime-lock.md#material-database) for manual database setup. The diagnosis itself is standard library only and runs with any Python 3.10+. It finds the engine interpreters through `OPTICS_SKILLS_PYTHON_DESIGN` and `OPTICS_SKILLS_PYTHON_CROSSCHECK`, falling back to `<repo>/.venv-design-optical-systems` and `<repo>/.venv-cross-check-optical-designs`.
 
 ## Run
 

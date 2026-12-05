@@ -18,6 +18,7 @@ python3.12 -m venv .venv-design-optical-systems
 .venv-design-optical-systems/bin/python -m pip install -r skills/design-optical-systems/requirements.txt
 python3.12 -m venv .venv-cross-check-optical-designs
 .venv-cross-check-optical-designs/bin/python -m pip install -r skills/cross-check-optical-designs/requirements.txt
+.venv-cross-check-optical-designs/bin/python -I skills/cross-check-optical-designs/scripts/setup_rii_database.py
 ```
 
 Run the diagnosis:
@@ -40,6 +41,7 @@ py -3.12 -m venv .venv-design-optical-systems
 .venv-design-optical-systems\Scripts\python.exe -m pip install -r skills\design-optical-systems\requirements.txt
 py -3.12 -m venv .venv-cross-check-optical-designs
 .venv-cross-check-optical-designs\Scripts\python.exe -m pip install -r skills\cross-check-optical-designs\requirements.txt
+.venv-cross-check-optical-designs\Scripts\python.exe -I skills\cross-check-optical-designs\scripts\setup_rii_database.py
 ```
 
 Run the diagnosis:
@@ -53,7 +55,7 @@ Run the diagnosis:
 
 ## Notes
 
-- Once both engine environments are installed, you can disconnect from the network and run the diagnosis. If you installed RayOptics from a wheel, verify `manifest_matches_frozen: true` instead of the Git commit in the result table below. See [Offline and NDA use](../README.md#offline-and-nda-use).
+- After installing both engine environments and preparing the pinned RefractiveIndex.INFO database, you can disconnect from the network and run the diagnosis. If you installed RayOptics from a wheel, verify `manifest_matches_frozen: true` instead of the Git commit in the result table below. See [Offline and NDA use](../README.md#offline-and-nda-use).
 - `diagnose.py` uses only the standard library. It finds the two engine environments by their names `.venv-design-optical-systems` and `.venv-cross-check-optical-designs` in the repository root, and runs each engine there. For environments elsewhere, set `OPTICS_SKILLS_PYTHON_DESIGN` and `OPTICS_SKILLS_PYTHON_CROSSCHECK` to their interpreters.
 - The `.zmx` path must be absolute. The output directory must be new or empty. To rerun, choose a new directory, or add `--force` if you intend to replace the reports in it.
 - The `.zmx` and reference files are only read. Each engine hashes the `.zmx` before and after its run, and the diagnosis checks the hash again at the end.
@@ -94,7 +96,7 @@ The diagnosis also explains the real-ray differences (iterative ray aiming at th
 
 | Platform | Result | Run |
 | --- | --- | --- |
-| Windows 11 (ARM64, x64 Python 3.12.14 under emulation), PowerShell 7.7 | `EXPLAINED`, exit code 0; every value in the table above matched | 2026-12-04 UTC, commit `7e0e6e1`, fresh clone and fresh environments, steps above with `py -3.12` replaced by the interpreter path |
+| Windows 11 (ARM64, x64 Python 3.12.14 under emulation), PowerShell 7.7 | `EXPLAINED`, exit code 0; every value in the table above matched | 2026-12-04 UTC, commit `7e0e6e1`, fresh clone and environments created with the full interpreter path; before the explicit database setup step was added |
 | Linux | Not verified in this run | |
 
 The diagnosis tests in CI (`.github/workflows/ci.yml`) run on Ubuntu and Windows; they are separate from the run recorded here.

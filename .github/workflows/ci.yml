@@ -58,6 +58,13 @@ jobs:
           python -m venv .venv-ci
           .venv-ci/$bin/python -m pip install -r skills/${{ matrix.skill }}/requirements.txt pytest
           echo "TEST_PYTHON=$PWD/.venv-ci/$bin/python" >> "$GITHUB_ENV"
+      - name: Prepare RayOptics database online
+        if: matrix.skill == 'cross-check-optical-designs'
+        shell: bash
+        run: |
+          export OPTICS_SKILLS_RII_DB="$PWD/.venv-ci/rii-db"
+          "$TEST_PYTHON" -I skills/cross-check-optical-designs/scripts/setup_rii_database.py
+          echo "OPTICS_SKILLS_RII_DB=$OPTICS_SKILLS_RII_DB" >> "$GITHUB_ENV"
       - name: Run regression tests
         shell: bash
         run: '"$TEST_PYTHON" -m pytest -v ${{ matrix.tests }}'
@@ -117,6 +124,9 @@ jobs:
             python -m venv ".venv-$skill"
             ".venv-$skill/$bin/python" -m pip install -r "skills/$skill/requirements.txt" pytest
           done
+          export OPTICS_SKILLS_RII_DB="$PWD/.venv-cross-check-optical-designs/rii-db"
+          ".venv-cross-check-optical-designs/$bin/python" -I skills/cross-check-optical-designs/scripts/setup_rii_database.py
+          echo "OPTICS_SKILLS_RII_DB=$OPTICS_SKILLS_RII_DB" >> "$GITHUB_ENV"
           echo "TEST_PYTHON=$PWD/.venv-design-optical-systems/$bin/python" >> "$GITHUB_ENV"
       - name: Run diagnosis tests
         # Fail rather than skip when an engine environment is missing.
@@ -163,6 +173,8 @@ jobs:
             "$exe" -I tests/offline/probe_net.py | tee "$evidence/probe-online-$skill.txt"
             grep -qE '^NET=UP[[:space:]]*$' "$evidence/probe-online-$skill.txt"
           done
+          OPTICS_SKILLS_RII_DB="$PWD/.venv-cross-check-optical-designs/rii-db" \
+            ".venv-cross-check-optical-designs/$bin/python" -I skills/cross-check-optical-designs/scripts/setup_rii_database.py
       - name: Block outbound connections from both engine interpreters on Windows
         if: runner.os == 'Windows'
         shell: pwsh
@@ -218,6 +230,7 @@ jobs:
           done
 
           export OFFLINE_AUDIT_LOG="$evidence/network-audit.log"
+          export OPTICS_SKILLS_RII_DB="$PWD/.venv-cross-check-optical-designs/rii-db"
           zmx="$PWD/tests/data/cooke/cooke-6cd4da4.zmx"
           reference="$PWD/tests/data/cooke/cooke-native-reference.json"
           "$design" -I -c 'import hashlib, pathlib, sys; print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$zmx" > "$evidence/cooke-sha256.txt"

@@ -29,9 +29,9 @@ def _finite_or_none(value: float) -> float | None:
 
 
 def probe(path: Path) -> dict:
-    from rayoptics.raytr import trace
-
     with entry._rayoptics_runtime() as read_lens_file:
+        from rayoptics.raytr import trace
+
         model, import_info = read_lens_file(path)
         corrections = entry._correct_zmx_import(model, path, import_info[0]["encoding"])
         sm, osp = model["sm"], model["osp"]
@@ -127,7 +127,7 @@ def main() -> int:
               "integrity": {"rayoptics_source_manifest": {key: manifest[key] for key in
                                                           ("sha256", "file_count", "manifest_matches_frozen",
                                                            "commit_matches_pin", "matches_pin")},
-                            "rii_catalog_snapshot": entry._rii_snapshot()["matches_pin"]},
+                            "rii_catalog_snapshot": entry._rii_snapshot(entry._rii_db_root())["matches_pin"]},
               **report}
     entry._atomic_json(output, report, args.force, {source})
     print(json.dumps({"status": "OK", "engine": "rayoptics", "output": str(output.resolve())}))

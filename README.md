@@ -147,13 +147,13 @@ Paths must be absolute. Existing reports and non-empty output directories are ne
 
 ## Offline and NDA use
 
-The Optiland analysis, RayOptics cross-check and two-engine diagnosis take local files and write local reports. The three entry scripts make no network requests, call no model API, and require neither an agent nor an MCP server. Once the engine environments are installed, you can disconnect from the network before running them.
+The Optiland analysis, RayOptics cross-check and two-engine diagnosis read local files and write local reports. The core setup scripts install the engine environments and download the pinned RefractiveIndex.INFO database (`a66ef88`) once if it is missing. After setup, the three tools run without network access, a model API, an agent, or an MCP server. The RayOptics cross-check and diagnosis report a missing database instead of downloading it at runtime. For manual setup and database locations, see the [RayOptics runtime lock](skills/cross-check-optical-designs/references/runtime-lock.md#material-database).
 
-The `offline` jobs in the [regression workflow](https://github.com/laweit-lxy/optics-agent-skills/actions/workflows/ci.yml) use the public Cooke sample to test this. Both environments must pass a connectivity check before isolation and fail both the direct TCP and HTTPS probes afterward. Linux runs the tests in a network namespace without an external route. Windows blocks outbound connections from the two engine interpreters, including their base executables; the system DNS service is outside those rules, so DNS results are logged but do not decide the check. A Python audit hook separately checks for the monitored socket, DNS and HTTP calls while the tools run. The jobs publish the probe logs, audit log and reports.
+The `offline` jobs in the [regression workflow](https://github.com/laweit-lxy/optics-agent-skills/actions/workflows/ci.yml) prepare the database while online and then use the public Cooke sample to test offline execution. Both environments must pass a connectivity check before isolation and fail both the direct TCP and HTTPS probes afterward. Linux runs the tests in a network namespace without an external route. Windows blocks outbound connections from the two engine interpreters, including their base executables; the system DNS service is outside those rules, so DNS results are logged but do not decide the check. A Python audit hook separately checks for the monitored socket, DNS and HTTP calls while the tools run. The jobs publish the probe logs, audit log and reports.
 
 ### Run directly from a terminal
 
-From the repository root after installing both engine environments, use absolute paths for inputs and outputs. The commands below use the public sample and saved OpticStudio reference. `--output` and `--output-dir` write reports, not changes to the `.zmx`; the tools compare the source SHA-256 before and after each run. Use new report paths when rerunning.
+From the repository root after setting up both engines and the database, use absolute paths for inputs and outputs. The commands below use the public sample and saved OpticStudio reference. `--output` and `--output-dir` write reports, not changes to the `.zmx`; the tools compare the source SHA-256 before and after each run. Use new report paths when rerunning.
 
 Linux:
 
@@ -185,7 +185,7 @@ $out = "$PWD\out\cooke-offline"
 
 ### Install on a disconnected machine
 
-On a connected machine with the same OS, architecture and Python 3.12 as the target, prepare separate sets of wheels for the two engines. RayOptics is pinned to a Git commit, not a PyPI release. Archive that exact source and build its wheel before transfer. Turn off Git line-ending conversion for this checkout: a wheel install has no recorded VCS commit, so the cross-check qualifies it by its [package SHA-256 manifest](skills/cross-check-optical-designs/references/runtime-lock.md#pinned-runtime).
+On a connected machine with the same OS, architecture and Python 3.12 as the target, prepare separate sets of wheels for the two engines and a copy of the database. RayOptics is pinned to a Git commit, not a PyPI release. Archive that exact source and build its wheel before transfer. Turn off Git line-ending conversion for this checkout: a wheel install has no recorded VCS commit, so the cross-check qualifies it by its [package SHA-256 manifest](skills/cross-check-optical-designs/references/runtime-lock.md#pinned-runtime).
 
 ```bash
 bundle="$PWD/offline-bundle"
@@ -199,9 +199,15 @@ git clone --config core.autocrlf=false https://github.com/mjhoptics/ray-optics.g
 git -C "$checkout/ray-optics" checkout --detach "$pin"
 git -C "$checkout/ray-optics" archive --format=zip --output="$bundle/ray-optics-$pin.zip" "$pin"
 python3.12 -m pip wheel --no-deps --wheel-dir "$bundle/cross" "$checkout/ray-optics"
+
+# Prepare the pinned database using the same opticalglass wheel.
+python3.12 -m venv "$checkout/rii-prep"
+prep="$checkout/rii-prep/bin/python"  # Windows Git Bash: use Scripts/python.exe instead
+"$prep" -m pip install --no-index --find-links "$bundle/cross" opticalglass==2.0.2
+OPTICS_SKILLS_RII_DB="$bundle/rii-db" "$prep" -I skills/cross-check-optical-designs/scripts/setup_rii_database.py
 ```
 
-Transfer `offline-bundle/` (including the source archive) and the optics-agent-skills checkout. In a fresh checkout on the disconnected machine, install only from the local wheels:
+Transfer `offline-bundle/` (including the source archive and the full `rii-db/` directory) and the optics-agent-skills checkout. In a fresh checkout on the disconnected machine, install only from the local wheels and point the tools to the copied database:
 
 ```bash
 bundle="$PWD/offline-bundle"
@@ -209,9 +215,10 @@ python3.12 -m venv .venv-design-optical-systems
 python3.12 -m venv .venv-cross-check-optical-designs
 .venv-design-optical-systems/bin/python -m pip install --no-index --find-links "$bundle/design" -r skills/design-optical-systems/requirements.txt
 .venv-cross-check-optical-designs/bin/python -m pip install --no-index --find-links "$bundle/cross" -r "$bundle/cross-requirements.txt" "$bundle"/cross/rayoptics-*.whl
+export OPTICS_SKILLS_RII_DB="$bundle/rii-db"
 ```
 
-On Windows you can use the bundle preparation commands in Git Bash with `py -3.12` in place of `python3.12`. For installation in PowerShell, use `py -3.12` to create the environments, `Scripts\python.exe` instead of `bin/python` inside each environment, and the exact RayOptics wheel path instead of the glob.
+On Windows you can use the bundle preparation commands in Git Bash with `py -3.12` in place of `python3.12`. For installation in PowerShell, use `py -3.12` to create the environments, `Scripts\python.exe` instead of `bin/python` inside each environment, and the exact RayOptics wheel path instead of the glob. Set `$env:OPTICS_SKILLS_RII_DB = "$PWD\offline-bundle\rii-db"` in the PowerShell session that runs the tools.
 
 With a wheel install, `engines.rayoptics.version` in `diagnosis.json` is `unknown` because pip did not install from Git. Check `engines.rayoptics.integrity.rayoptics_source_manifest.manifest_matches_frozen` for `true` to verify the pinned package files. A wheel built from a checkout converted to CRLF fails the source integrity check even at the right commit. Test the bundle in a fresh environment with the Cooke commands before relying on it; the `offline` CI jobs test running the tools, not preparing or installing this bundle.
 

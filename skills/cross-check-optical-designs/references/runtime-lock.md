@@ -7,16 +7,23 @@
 - Python 3.12; opticalglass 2.0.2, NumPy 2.5.5, SciPy 1.18.0; the full set is in `requirements.txt`.
 - The catalog/F-number policy `scripts/rayoptics_local_policy.py` is versioned with the entry; the report records its SHA-256.
 
-Install into a dedicated virtual environment (Git is required for the pinned source):
+From this skill's directory, install into a dedicated virtual environment and prepare the database while online (Git is required for the pinned RayOptics source):
 
 ```bash
 python3.12 -m venv .venv-cross-check-optical-designs
-.venv-cross-check-optical-designs/bin/python -m pip install -r requirements.txt   # Windows: .venv-cross-check-optical-designs\Scripts\python.exe
+.venv-cross-check-optical-designs/bin/python -m pip install -r requirements.txt
+.venv-cross-check-optical-designs/bin/python -I scripts/setup_rii_database.py
 ```
 
-## Optional material database
+On Windows use `.venv-cross-check-optical-designs\Scripts\python.exe` instead of `bin/python`. The repository's `setup-core` scripts run the same database setup step.
 
-GCAT lookups use the vendor catalogs bundled with opticalglass. A refractiveindex.info database snapshot is optional: set `OPTICS_SKILLS_RII_DB` to its root. When set, the entry checks the snapshot below and fails if it differs; when unset, the report records `configured: false`.
+## Material database
+
+opticalglass 2.0.2 calls `get_rii_libs()` when it initializes its central glass library, even for a ZMX that uses only bundled vendor catalogs. Upstream enables automatic download in that call. The cross-check adapter and diagnosis probe instead require a local snapshot and disable the upstream download function for the duration of the RayOptics runtime, restoring it on exit. They never install or update the database during a run.
+
+Setup and runtime use the same directory precedence: `OPTICS_SKILLS_RII_DB`, then `refractiveindexinfodb`, then `~/.refractiveindex.info-database`. Use a local directory containing the extracted `catalog-nk.yml`, `catalog-n2.yml` and `data/` at its root. Online setup downloads commit `a66ef8805cdb200973fc7ae9181587e1d89d14eb` when the directory is absent. It reuses a matching snapshot and refuses to overwrite an existing path that does not match. For a disconnected machine, copy the prepared directory and point `OPTICS_SKILLS_RII_DB` at the copy.
+
+The adapter checks `matches_pin` for the one selected directory before importing the engine. In the cross-check report, `configured: false` identifies use of the default path.
 
 - 4,174 files; `catalog-nk.yml` SHA-256 `3a4a18908b03b99e258f4f329d8fc56e7d79757902a5153a212508a19a146cf1`; `catalog-n2.yml` SHA-256 `42db48e7361281e863c9d1995081cf87ba945477ecdc6ab4aae090e4cee1ae92`.
 

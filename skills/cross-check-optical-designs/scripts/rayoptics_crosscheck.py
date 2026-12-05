@@ -23,9 +23,14 @@ from typing import Any, Iterator
 
 PINNED_SHA = "383f38f4e9a8d22aa364adb1dd8e6345e2b791d0"
 # The RayOptics package is located in the running interpreter's environment
-# (install it from this skill's requirements.txt). An optional
-# refractiveindex.info database snapshot is read from this environment variable.
+# (install it from this skill's requirements.txt).
 RII_DB_ENV = "OPTICS_SKILLS_RII_DB"
+RII_UPSTREAM_ENV = "refractiveindexinfodb"
+RII_DB_COMMIT = "a66ef8805cdb200973fc7ae9181587e1d89d14eb"
+RII_SETUP_HELP = (
+    f"Run setup-core while online, or set {RII_DB_ENV} to a local copy "
+    f"of the database directory from commit {RII_DB_COMMIT[:7]}."
+)
 EXPECTED_PACKAGE_MANIFEST_SHA256 = "5fab447abb075e68f2f9333cfe3acc8b8347c10a8e2420e9df467b0a82ac4b57"
 EXPECTED_PACKAGE_FILE_COUNT = 192
 # RayOptics keeps lengths in the file's system units (SystemSpec.dimensions);
@@ -63,13 +68,20 @@ def _installed_commit() -> str | None:
     return json.loads(text).get("vcs_info", {}).get("commit_id")
 
 
-def _rii_db_root() -> Path | None:
-    value = os.environ.get(RII_DB_ENV)
-    return Path(value).expanduser().resolve() if value else None
+def _rii_db_root() -> Path:
+    value = os.environ.get(RII_DB_ENV) or os.environ.get(RII_UPSTREAM_ENV)
+    return Path(value or "~/.refractiveindex.info-database").expanduser().resolve()
 
 
 class CrossCheckError(RuntimeError):
     """Raised for safety, qualification, or input errors."""
+
+
+def _require_rii_db() -> Path:
+    root = _rii_db_root()
+    if not root.is_dir():
+        raise CrossCheckError(f"RefractiveIndex.INFO database is missing at {root}. {RII_SETUP_HELP}")
+    return root
 
 
 def _sha256(path: Path) -> str:
@@ -162,20 +174,15 @@ def _package_manifest() -> dict[str, Any]:
     }
 
 
-def _rii_snapshot() -> dict[str, Any]:
-    rii_root = _rii_db_root()
-    if rii_root is None:
-        # Optional: opticalglass's bundled vendor catalogs serve GCAT lookups.
-        return {"root": None, "configured": False, "matches_pin": True}
-    files = list(rii_root.rglob("*")) if rii_root.is_dir() else []
-    file_count = sum(1 for path in files if path.is_file())
+def _rii_snapshot(rii_root: Path) -> dict[str, Any]:
+    file_count = sum(1 for path in rii_root.rglob("*") if path.is_file())
     catalog_nk = rii_root / "catalog-nk.yml"
     catalog_n2 = rii_root / "catalog-n2.yml"
     nk_sha = _sha256(catalog_nk) if catalog_nk.is_file() else None
     n2_sha = _sha256(catalog_n2) if catalog_n2.is_file() else None
     return {
         "root": str(rii_root),
-        "configured": True,
+        "configured": bool(os.environ.get(RII_DB_ENV) or os.environ.get(RII_UPSTREAM_ENV)),
         "file_count": file_count,
         "catalog_nk_sha256": nk_sha,
         "catalog_n2_sha256": n2_sha,
@@ -237,27 +244,37 @@ def _qualified_policy() -> Any:
 
 @contextmanager
 def _rayoptics_runtime() -> Iterator[Any]:
-    """Import the pinned source in an ephemeral cwd and apply one Windows shim."""
-    rii_root = _rii_db_root()
-    if _package_root() is None or (rii_root is not None and not rii_root.is_dir()):
-        raise CrossCheckError("pinned RayOptics package or configured RII database is missing")
-    if not _package_manifest()["matches_pin"] or not _rii_snapshot()["matches_pin"]:
-        raise CrossCheckError("pinned RayOptics source or material data integrity check failed")
+    """Import the pinned source in a temporary cwd without database downloads."""
+    rii_root = _require_rii_db()
+    if not _package_manifest()["matches_pin"]:
+        raise CrossCheckError("pinned RayOptics source integrity check failed")
+    if not _rii_snapshot(rii_root)["matches_pin"]:
+        raise CrossCheckError(f"RefractiveIndex.INFO snapshot does not match the pin at {rii_root}. {RII_SETUP_HELP}")
     policy = _qualified_policy()
     original_cwd = Path.cwd()
     old_source_path = list(sys.path)
-    old_db = os.environ.get("refractiveindexinfodb")
+    old_db = os.environ.get(RII_UPSTREAM_ENV)
     old_backend = os.environ.get("MPLBACKEND")
     old_config = os.environ.get("MPLCONFIGDIR")
     rindexinfo = None
     original_parser = None
+    original_download = None
     with tempfile.TemporaryDirectory(prefix="rayoptics-crosscheck-") as temp_dir:
         os.chdir(temp_dir)
-        if rii_root is not None:
-            os.environ["refractiveindexinfodb"] = str(rii_root)
+        os.environ[RII_UPSTREAM_ENV] = str(rii_root)
         os.environ["MPLBACKEND"] = "Agg"
         os.environ["MPLCONFIGDIR"] = str(Path(temp_dir) / "matplotlib")
         try:
+            from opticalglass import rii_download
+
+            def deny_rii_download(db_path: Path, *_args: Any, **_kwargs: Any) -> None:
+                raise CrossCheckError(f"RefractiveIndex.INFO download disabled at runtime for {db_path}. {RII_SETUP_HELP}")
+
+            # opticalglass enables auto_download when glassfactory initializes,
+            # even for a ZMX that only uses bundled vendor catalogs.
+            original_download = rii_download.download_database
+            rii_download.download_database = deny_rii_download
+
             import opticalglass.rindexinfo as rindexinfo
 
             original_parser = getattr(rindexinfo, "get_glassname_from_filestr", None)
@@ -283,6 +300,8 @@ def _rayoptics_runtime() -> Iterator[Any]:
                     return model, info
                 yield guarded_reader
         finally:
+            if original_download is not None:
+                rii_download.download_database = original_download
             if rindexinfo is not None and original_parser is not None:
                 rindexinfo.get_glassname_from_filestr = original_parser
             logger = logging.getLogger("rayoptics.zemax.zmxread")
@@ -293,9 +312,9 @@ def _rayoptics_runtime() -> Iterator[Any]:
             os.chdir(original_cwd)
             sys.path[:] = old_source_path
             if old_db is None:
-                os.environ.pop("refractiveindexinfodb", None)
+                os.environ.pop(RII_UPSTREAM_ENV, None)
             else:
-                os.environ["refractiveindexinfodb"] = old_db
+                os.environ[RII_UPSTREAM_ENV] = old_db
             if old_backend is None:
                 os.environ.pop("MPLBACKEND", None)
             else:
@@ -607,7 +626,7 @@ def main() -> int:
     source_before = _sha256(source)
     reference_before = _sha256(reference) if reference else None
     package_manifest = _package_manifest()
-    rii_snapshot = _rii_snapshot()
+    rii_snapshot = _rii_snapshot(_require_rii_db())
 
     policy_manifest = _policy_manifest()
     integrity = {"rayoptics_source_manifest": package_manifest["matches_pin"],
