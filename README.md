@@ -230,7 +230,7 @@ Diagnosis reports contain the full lens prescription, including radii, thickness
 
 ## Tests
 
-Install `pytest` into each environment used below. Each test file runs in the environment of the skill it covers. The diagnosis tests need the Optiland and RayOptics environments; the core and MCP suites run without them, with the MCP engine-dependent integration test skipped when they are absent.
+Install `pytest` into each environment used below. Each test file runs in the environment of the skill it covers. Before running the RayOptics cross-check and diagnosis tests, prepare the pinned database with `setup-core` or follow the [manual setup](skills/cross-check-optical-designs/references/runtime-lock.md#material-database). The diagnosis tests need both engine environments. The core and MCP suites run without them, with the MCP engine-dependent integration test skipped when they are absent.
 
 ```bash
 .venv-design-optical-systems/bin/pip install pytest
