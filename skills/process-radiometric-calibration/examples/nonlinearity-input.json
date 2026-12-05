@@ -1,0 +1,8 @@
+{
+  "readings": {"csv": "nonlinearity-readings.csv"},
+  "signal_unit": "nA",
+  "fit": {"degree": 2},
+  "step_relative": {"standard_uncertainty": 5e-5, "distribution": "rectangular"},
+  "samples": 100000,
+  "seed": 0
+}

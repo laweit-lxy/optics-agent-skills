@@ -175,7 +175,114 @@ def regression(root):
     return {'status': 'PASS', 'band_radiance': baseline['band_radiance'],
             'band_irradiance': toa['solar_irradiance_at_1_au'], 'reflectance': toa['reflectance'],
             'comparisons': {key: {k: row[k] for k in ('gum', 'monte_carlo', 'comparison')}
-                            for key, row in (('linear', linear), ('reciprocal', divergent))}}
+                            for key, row in (('linear', linear), ('reciprocal', divergent))},
+            'nonlinearity': nonlinearity_regression(root)}
+
+
+def poly_reading(phi, coef):
+    """Reading I with ln k = sum_j coef_j log10(I)^j (reference level 1), solved by fixed point."""
+    reading = phi
+    for _ in range(200):
+        reading = math.exp(sum(c * math.log10(reading)**(j + 1) for j, c in enumerate(coef))) * phi
+    return reading
+
+
+def write_readings(root, name, fluxes, response, *, repeats=50, spread=1e-4, dark=.02, ranges=None):
+    """Symmetric +/- spread around each exact reading keeps every mean exact."""
+    lines = ['step,state,value' + (',range' if ranges else '')]
+    for step, (phi_a, phi_b) in enumerate(fluxes):
+        exact = {'D': dark, 'A': response(phi_a) + dark, 'B': response(phi_b) + dark,
+                 'AB': response(phi_a + phi_b) + dark}
+        for state, value in exact.items():
+            half = spread * (value - dark if state != 'D' else 1e-2)
+            suffix = f',{ranges(step, state)}' if ranges else ''
+            lines += [f'{step},{state},{value + (half if i % 2 else -half)!r}{suffix}' for i in range(repeats)]
+    table(root, f'{name}.csv', '\n'.join(lines) + '\n')
+    return {'readings': {'csv': f'{name}.csv'}, 'signal_unit': 'nA', 'fit': {'degree': 2}}
+
+
+def nonlinearity_case(root, name, data, *, failure=None):
+    source, out = root / f'{name}.json', root / name
+    dump(source, data)
+    process = run(out, '--input', source, script='nonlinearity.py')
+    require(process.returncode == (1 if failure else 0), process.stdout + process.stderr)
+    report = json.loads((out / 'report.json').read_text(encoding='utf-8'))
+    require(all(row['unchanged'] for row in report['inputs'].values()), f'{name}: input hash mismatch')
+    if failure:
+        require(report['status'] == 'FAIL' and report['result'] is None, f'{name}: result must be withheld')
+        require(failure in report['error']['message'], f'{name}: wrong failure {report["error"]}')
+        return None
+    require(report['status'] == 'PASS', f'{name}: {report.get("error")}')
+    return report['result']
+
+
+def nonlinearity_regression(root):
+    doubling = [(2.**n, 2.**n) for n in range(10)]
+
+    # An ideal detector: every L is exactly 1 and the fit is zero.
+    linear = nonlinearity_case(root, 'nl-linear', write_readings(root, 'nl-linear', doubling, lambda phi: phi))
+    require(all(abs(row['l'] - 1) < 1e-14 for row in linear['steps']), 'linear detector L != 1')
+    require(all(abs(row['q'] - 1) < 1e-13 for row in linear['chain']['rows']), 'linear detector Q != 1')
+    require(max(map(abs, linear['fit']['coefficients'])) < 1e-12, 'linear detector fit is not zero')
+    # Step 0: u(A)=u(B)=1e-4/7, u(AB)=2e-4/7, u(D)=1e-6/7 and sensitivities 1/2 (D, AB) and -1/2 (A, B).
+    close(linear['steps'][0]['standard_uncertainty_l'], 1e-4 / 7 * math.sqrt(1.5 + 2.5e-5), 'GUM u(L) at step 0',
+          rel_tol=1e-10)
+    comparisons = linear['uncertainty']['comparisons']
+    require({k: v['status'] for k, v in comparisons.items()} == {'k_at_top_level': 'AGREE', 'final_chain_q': 'AGREE'},
+            'linear detector GUM and Monte Carlo should agree with 50 repeats')
+
+    # k(phi)=1+beta*phi with exact doubling: the chain is model free and exact.
+    beta = 1e-4
+    chain = nonlinearity_case(root, 'nl-chain', write_readings(root, 'nl-chain', doubling,
+                                                                 lambda phi: (1 + beta * phi) * phi))['chain']
+    require(chain['status'] == 'AVAILABLE', 'exact doubling must give a chain')
+    for n, row in enumerate(chain['rows']):
+        close(row['q'], (1 + beta * 2**(n + 1)) / (1 + beta), f'chain Q step {n}')
+
+    # ln k polynomial in log10(I), A/B 3 % apart and 4 % off doubling: the fit recovers k ratios.
+    truth = (1e-4, 2e-5)
+    fluxes, c = [], 1.
+    for _ in range(10):
+        fluxes.append((c, 1.03 * c))
+        c *= 2.08
+    response = lambda phi: poly_reading(phi, truth)
+    data = write_readings(root, 'nl-unbalanced', fluxes, response)
+    unbalanced = nonlinearity_case(root, 'nl-unbalanced', data)
+    fit = unbalanced['fit']
+    p_true = lambda level: sum(t * math.log10(level)**(j + 1) for j, t in enumerate(truth))
+    for row in fit['correction']:
+        expected = math.exp(p_true(row['level']) - p_true(fit['reference_level']))
+        close(row['k_relative'], expected, f'fitted k at {row["level"]}', rel_tol=1e-10)
+    require(max(abs(row['doubling_to_next'] - .04) for row in unbalanced['steps'][:-1]) < 1e-3, 'doubling offset')
+    require(unbalanced['chain']['status'] == 'AVAILABLE', 'a 4 % doubling offset is within the default tolerance')
+    data['doubling_tolerance'] = .03
+    tight = nonlinearity_case(root, 'nl-tight', data)
+    require(tight['chain']['status'] == 'UNAVAILABLE' and tight['chain']['rows'] is None, 'chain must be withheld')
+    require(tight['fit']['coefficients'] == fit['coefficients'], 'the fit must not depend on the chain tolerance')
+
+    # Four repeats: the t3 PDF has three times the variance of s^2/n, so GUM and Monte Carlo disagree.
+    few = nonlinearity_case(root, 'nl-few-repeats', write_readings(root, 'nl-few-repeats', doubling,
+                                                                     lambda phi: phi, repeats=4))
+    mc = few['uncertainty']['comparisons']['final_chain_q']
+    require(mc['status'] == 'DISAGREE', 'four repeats should disagree')
+    close(mc['monte_carlo']['standard_uncertainty'], math.sqrt(3) * mc['gum']['standard_uncertainty'],
+          'scaled t variance', rel_tol=.1)
+
+    mixed = write_readings(root, 'nl-ranges', doubling, lambda phi: phi,
+                           ranges=lambda step, state: 'G7' if (step, state) == (3, 'AB') else 'G8')
+    ranged = nonlinearity_case(root, 'nl-ranges', mixed)
+    require([row['step'] for row in ranged['steps'] if row['mixed_ranges']] == [3], 'mixed range not flagged')
+    require(any('different ranges' in w for w in ranged['warnings']), 'mixed range warning missing')
+
+    nonlinearity_case(root, 'nl-three-repeats', write_readings(root, 'nl-three-repeats', doubling, lambda phi: phi,
+                                                                 repeats=3), failure='at least 4 are required')
+    nonlinearity_case(root, 'nl-negative', write_readings(root, 'nl-negative', [(1., 1.), (2., 2.), (4., 4.)],
+                                                            lambda phi: phi - 3.), failure='must be positive')
+    nonlinearity_case(root, 'nl-cancelling', write_readings(root, 'nl-cancelling', [(1., -1.), (2., 2.), (4., 4.)],
+                                                              lambda phi: phi), failure='must be positive')
+    return {'linear': comparisons, 'chain_final_q': chain['rows'][-1]['q'],
+            'unbalanced_fit': {k: fit[k] for k in ('coefficients', 'reduced_chi_square', 'reference_level')},
+            'few_repeats': mc}
 
 
 def main():
