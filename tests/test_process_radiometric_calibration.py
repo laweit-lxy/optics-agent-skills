@@ -46,7 +46,8 @@ def test_analytic_and_failure_regressions(out_dir):
     assert {k: v['status'] for k, v in nonlinearity['linear'].items()} == {
         'k_at_top_level': 'AGREE', 'final_chain_q': 'AGREE',
     }
-    assert nonlinearity['few_repeats']['status'] == 'DISAGREE'
+    assert nonlinearity['few_repeats']['status'] == 'AGREE'
+    assert nonlinearity['fixed_reference']['status'] == 'AGREE'
 
 
 def test_nonlinearity_example(out_dir):

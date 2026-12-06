@@ -174,7 +174,9 @@ def process(data, base, inputs):
         cells = [[np.array(groups[(step, state)]) for state in STATES] for step in steps]
         means = np.array([[c.mean() for c in row] for row in cells])
         repeats = np.array([[c.size for c in row] for row in cells])
-        u_mean = np.array([[c.std(ddof=1) / math.sqrt(c.size) for c in row] for row in cells])
+        # JCGM 101 6.4.9: the mean is x + (s/sqrt(n)) t_(n-1), whose variance is (n-1)/(n-3) s^2/n.
+        t_scale = np.array([[c.std(ddof=1) / math.sqrt(c.size) for c in row] for row in cells])
+        u_mean = t_scale * np.sqrt((repeats - 1) / (repeats - 3))
         ia, ib, iab = signals(means)
         if np.any(ia <= 0) or np.any(ib <= 0) or np.any(iab <= 0):
             bad = sorted(set(np.flatnonzero((ia <= 0) | (ib <= 0) | (iab <= 0)).tolist()))
@@ -192,10 +194,6 @@ def process(data, base, inputs):
         balance = ia / ib - 1
         doubling = (ia[1:] + ib[1:]) / 2 / iab[:-1] - 1
         warnings = []
-        if np.any(np.abs(balance) > tolerances['balance_tolerance']):
-            warnings.append(f'A/B balance exceeds {tolerances["balance_tolerance"]} at steps '
-                            f'{np.flatnonzero(np.abs(balance) > tolerances["balance_tolerance"]).tolist()}; '
-                            'the fit allows unequal beams, the chain product assumes equal ones.')
         zero_spread = [f'{step}{state}' for step in steps for i, state in enumerate(STATES) if u_mean[step, i] == 0]
         if zero_spread:
             warnings.append(f'Repeated readings are identical for {zero_spread}; Type A uncertainty is zero there. '
@@ -207,13 +205,20 @@ def process(data, base, inputs):
                 warnings.append(f'A, B and AB use different ranges at steps {mixed}; L there includes the gain '
                                 'difference between ranges, which these readings cannot separate.')
 
-        # Chain product Q_n = prod L_i, valid when each step doubles the flux of the previous one.
-        over = np.flatnonzero(np.abs(doubling) > tolerances['doubling_tolerance']).tolist()
+        # Chain product Q_n = prod L_i telescopes to k(I_AB,n)/k(I_ref) only when A and B are equal and
+        # each step doubles the flux of the previous one.
+        over_doubling = np.flatnonzero(np.abs(doubling) > tolerances['doubling_tolerance']).tolist()
+        over_balance = np.flatnonzero(np.abs(balance) > tolerances['balance_tolerance']).tolist()
+        reasons = []
+        if over_balance:
+            reasons.append(f'A/B balance exceeds {tolerances["balance_tolerance"]} at steps {over_balance}')
+        if over_doubling:
+            reasons.append(f'doubling deviation exceeds {tolerances["doubling_tolerance"]} after steps {over_doubling}')
+        over = bool(reasons)
         q = np.cumprod(ratio)
         ur_q = np.sqrt(np.cumsum(ur_total**2))
         ur_q_corr = np.sqrt(np.cumsum(ur_a**2) + (np.arange(1, count + 1) * u_rel)**2)
-        chain = {'status': 'UNAVAILABLE', 'reason': f'doubling deviation exceeds {tolerances["doubling_tolerance"]} '
-                 f'after steps {over}', 'rows': None} if over else {
+        chain = {'status': 'UNAVAILABLE', 'reason': '; '.join(reasons), 'rows': None} if over else {
             'status': 'AVAILABLE', 'reason': None,
             'reference_level': float(reference),
             'rows': [{'step': n, 'level': float(iab[n]), 'q': float(q[n]),
@@ -233,9 +238,14 @@ def process(data, base, inputs):
                 warnings.append(f'Q differs from 1 by less than 2 standard uncertainties at steps {weak}.')
 
         # Smooth correction: ln k = p(x), x = log10(I/I_ref), p(0) = 0, weighted Gauss-Newton on ln L.
-        if np.any(ur_total <= 0):
-            raise ValueError('The fit needs a positive uncertainty for every L; add repeats with spread or step_relative.')
-        y, weight = np.log(ratio), 1 / ur_total**2
+        # A zero uncertainty (identical repeats, no step_relative) leaves the point estimate defined but not the
+        # weights; fit unweighted and report no uncertainty rather than inventing one.
+        unweighted = bool(np.any(ur_total <= 0))
+        if unweighted:
+            warnings.append('Some L have zero standard uncertainty (identical repeats and no step_relative); the fit '
+                            'is unweighted and reports no covariance, chi-square, correction uncertainty or chain '
+                            'consistency.')
+        y, weight = np.log(ratio), np.ones(count) if unweighted else 1 / ur_total**2
         levels = fit_levels(ia, ib, iab, reference)
         try:
             coef, iterations, converged = gauss_newton(y, weight, levels, degree, np.zeros(degree), 50)
@@ -247,69 +257,86 @@ def process(data, base, inputs):
         normal = jac.T @ (jac * weight[:, None])
         if np.linalg.cond(normal) > 1e12:
             raise ValueError('The fit is ill conditioned; use a lower fit.degree or a wider range of flux levels.')
-        cov = np.linalg.inv(normal)
-        residual = (y - f) * np.sqrt(weight)
-        chi2, dof = float(residual @ residual), count - degree
-        band = 3 * math.sqrt(2 / dof)
-        if not 1 - band <= chi2 / dof <= 1 + band:
-            warnings.append(f'Reduced chi-square {chi2 / dof:.3g} is outside 1 +/- {band:.3g}: the stated uncertainties '
-                            'or the polynomial degree may not match the data.')
+        dof = count - degree
         table_levels = np.concatenate([[reference], iab])
         grad = powers(np.log10(table_levels / reference), degree)
         lnk = grad @ coef
-        u_lnk = np.sqrt(np.einsum('ni,ij,nj->n', grad, cov, grad))
+        if unweighted:
+            cov = u_lnk = residual = chi2 = None
+        else:
+            cov = np.linalg.inv(normal)
+            residual = (y - f) * np.sqrt(weight)
+            chi2 = float(residual @ residual)
+            band = 3 * math.sqrt(2 / dof)
+            if not 1 - band <= chi2 / dof <= 1 + band:
+                warnings.append(f'Reduced chi-square {chi2 / dof:.3g} is outside 1 +/- {band:.3g}: the stated '
+                                'uncertainties or the polynomial degree may not match the data.')
+            u_lnk = np.sqrt(np.einsum('ni,ij,nj->n', grad, cov, grad))
         fit = {'model': 'ln k = sum_j a_j x^j, x = log10(I / reference_level)', 'degree': degree,
-               'reference_level': float(reference), 'coefficients': coef.tolist(), 'covariance': cov.tolist(),
-               'chi_square': chi2, 'degrees_of_freedom': dof, 'reduced_chi_square': chi2 / dof,
-               'iterations': iterations, 'normalized_residuals': residual.tolist(),
+               'weighted': not unweighted, 'reference_level': float(reference), 'coefficients': coef.tolist(),
+               'covariance': None if cov is None else cov.tolist(), 'chi_square': chi2, 'degrees_of_freedom': dof,
+               'reduced_chi_square': None if chi2 is None else chi2 / dof, 'iterations': iterations,
+               'normalized_residuals': None if residual is None else residual.tolist(),
                'measured_range': [float(min(ia.min(), ib.min())), float(iab.max())],
                'correction': [{'level': float(level), 'k_relative': float(math.exp(v)),
-                               'relative_standard_uncertainty': float(u)}
-                              for level, v, u in zip(table_levels, lnk, u_lnk)]}
+                               'relative_standard_uncertainty': None if u_lnk is None else float(u_lnk[i])}
+                              for i, (level, v) in enumerate(zip(table_levels, lnk))]}
         consistency = None
         if not over:
             delta = np.log(q) - lnk[1:]
-            worst = float(np.max(np.abs(delta) / ur_q))
+            worst = None if unweighted else float(np.max(np.abs(delta) / ur_q))
             consistency = {'max_abs_ln_difference': float(np.max(np.abs(delta))), 'max_difference_over_u_q': worst,
-                           'status': 'CONSISTENT' if worst <= 1 else 'INCONSISTENT'}
-            if worst > 1:
+                           'status': 'UNAVAILABLE' if worst is None else 'CONSISTENT' if worst <= 1 else 'INCONSISTENT'}
+            if worst is not None and worst > 1:
                 warnings.append('The fit and the chain product differ by more than one chain standard uncertainty; '
                                 'check fit.degree and the doubling of flux levels.')
 
-        # Monte Carlo: scaled-shifted t for each mean (JCGM 101), declared PDF for step_relative.
+        # Monte Carlo: scaled-shifted t for each mean (JCGM 101), declared PDF for step_relative. The t tails are not
+        # truncated: if any draw gives a nonpositive signal or L the model is undefined there, so Monte Carlo is
+        # withheld and the GUM results stand.
         rng = np.random.Generator(np.random.PCG64(seed))
         dof_t = repeats - 1
-        top = []
-        final_q = []
+        top, final_q, invalid = [], [], 0
         for start in range(0, samples, CHUNK):
             size = min(CHUNK, samples - start)
-            draw = means + u_mean * rng.standard_t(dof_t, size=(size, count, len(STATES)))
+            draw = means + t_scale * rng.standard_t(dof_t, size=(size, count, len(STATES)))
             d_ia, d_ib, d_iab = signals(draw)
-            if np.any(d_ia <= 0) or np.any(d_ib <= 0) or np.any(d_iab <= 0):
-                raise ValueError('Monte Carlo draws reached nonpositive signals; the readings are too noisy for this '
-                                 'model. Add repeats or reduce the reading noise.')
-            d_ratio = d_iab / (d_ia + d_ib)
+            factor = np.ones((size, count))
             if distribution == 'normal':
-                d_ratio = d_ratio * (1 + rng.normal(0, u_rel, (size, count)))
+                factor = 1 + rng.normal(0, u_rel, (size, count))
             elif distribution == 'rectangular':
-                d_ratio = d_ratio * (1 + rng.uniform(-math.sqrt(3) * u_rel, math.sqrt(3) * u_rel, (size, count)))
-            if np.any(d_ratio <= 0):
-                raise ValueError('Monte Carlo draws reached a nonpositive L; reduce step_relative.')
-            d_reference = (d_ia[:, :1] + d_ib[:, :1]) / 2
-            d_levels = fit_levels(d_ia, d_ib, d_iab, d_reference)
+                factor = 1 + rng.uniform(-math.sqrt(3) * u_rel, math.sqrt(3) * u_rel, (size, count))
+            bad = np.any((d_ia <= 0) | (d_ib <= 0) | (d_iab <= 0) | (factor <= 0), axis=-1)
+            if invalid or np.any(bad):
+                invalid += int(np.count_nonzero(bad))
+                continue
+            d_ratio = d_iab / (d_ia + d_ib) * factor
+            # reference_level is a fixed number that defines k_relative; it is not redrawn.
+            d_levels = fit_levels(d_ia, d_ib, d_iab, reference)
             d_coef, _, _ = gauss_newton(np.log(d_ratio), np.broadcast_to(weight, d_ratio.shape), d_levels, degree,
                                         np.broadcast_to(coef, (size, degree)), 8)
             d_grad = powers(d_levels[0][2][:, -1], degree)
             top.append(np.exp(np.sum(d_grad * d_coef, axis=-1)))
             final_q.append(np.prod(d_ratio, axis=-1))
-        top, final_q = np.concatenate(top), np.concatenate(final_q)
-        comparisons = {'k_at_top_level': compare(float(math.exp(lnk[-1])), float(math.exp(lnk[-1]) * u_lnk[-1]), top)}
+        targets = {'k_at_top_level': (float(math.exp(lnk[-1])),
+                                      None if u_lnk is None else float(math.exp(lnk[-1]) * u_lnk[-1]), top)}
         if not over:
-            comparisons['final_chain_q'] = compare(float(q[-1]), float(q[-1] * ur_q[-1]), final_q)
+            targets['final_chain_q'] = (float(q[-1]), float(q[-1] * ur_q[-1]), final_q)
+        comparisons = {}
+        for name, (nominal, gum_std, values) in targets.items():
+            if invalid or gum_std is None:
+                comparisons[name] = {'gum': {'estimate': nominal, 'standard_uncertainty': gum_std},
+                                     'monte_carlo': None, 'status': 'UNAVAILABLE'}
+            else:
+                comparisons[name] = compare(nominal, gum_std, np.concatenate(values))
+        if invalid:
+            warnings.append(f'{invalid} of {samples} Monte Carlo draws gave a nonpositive signal or L; the Monte Carlo '
+                            'model is undefined there, so its results are withheld and the GUM results are reported. '
+                            'The t PDF of a mean of few repeats has heavy tails: add repeats or reduce the reading '
+                            'noise.')
         if any(row['status'] == 'DISAGREE' for row in comparisons.values()):
-            warnings.append('GUM and Monte Carlo disagree. With few repeats the t PDF variance is (n-1)/(n-3) times '
-                            's^2/n, so the GUM value understates the uncertainty; report the Monte Carlo result or '
-                            'add repeats.')
+            warnings.append('GUM and Monte Carlo disagree: check the reading spread, nonlinear behaviour and the fit, '
+                            'and repeat Monte Carlo with more samples and another seed before choosing a result.')
 
     return {
         'signal_unit': unit, 'reference_level': float(reference), 'tolerances': tolerances,
@@ -326,11 +353,17 @@ def process(data, base, inputs):
         'chain': chain, 'fit': fit, 'consistency': consistency,
         'uncertainty': {'step_relative': None if u_rel == 0 else {'standard_uncertainty': u_rel,
                                                                   'distribution': distribution},
-                        'monte_carlo': {'samples': samples, 'seed': seed, 'bit_generator': 'PCG64'},
+                        'monte_carlo': {'samples': samples, 'seed': seed, 'bit_generator': 'PCG64',
+                                        'status': 'UNAVAILABLE' if invalid else 'AVAILABLE',
+                                        'nonpositive_draw_fraction': invalid / samples},
                         'comparisons': comparisons},
         'assumptions': [
             'Readings in different steps are independent; step_relative errors are independent between steps.',
-            'Each mean uses a scaled and shifted t PDF with n-1 degrees of freedom (JCGM 101).',
+            'step_relative is one relative factor on each L, so A, B and AB of a step share it; errors that differ '
+            'between the single beams and AB are not modelled separately.',
+            'Each mean uses a scaled and shifted t PDF with n-1 degrees of freedom (JCGM 101); GUM uses its standard '
+            'deviation sqrt((n-1)/(n-3)) s/sqrt(n).',
+            'Monte Carlo keeps reference_level fixed at its nominal value.',
             'Uncertainty in the flux levels used as fit abscissae is not propagated in GUM.',
             'Apply the correction only within fit.measured_range; it is not extrapolated.',
         ],
