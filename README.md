@@ -143,7 +143,7 @@ python3 skills/diagnose-optical-discrepancies/scripts/diagnose.py \
   --output-dir "$PWD/out/cooke-diagnosis"
 ```
 
-Paths must be absolute. Existing reports and non-empty output directories are never overwritten without `--force`. Source files are hashed before and after every run.
+Use absolute paths; every script rejects a relative `.zmx` path. Existing reports and non-empty output directories are never overwritten without `--force`. Source files are hashed before and after every run.
 
 ## Offline and NDA use
 

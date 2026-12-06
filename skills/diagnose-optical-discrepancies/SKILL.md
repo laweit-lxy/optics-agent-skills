@@ -51,7 +51,7 @@ Probe reports include `first_order.efl_by_wavelength_mm` in `wavelengths_um` ord
 | `surface_comparison` | Both baseline imports by surface index: vertex curvature (1/mm), thickness of the following gap (mm), glass name/catalog and refractive indices in the listed wavelength order. `delta` is Optiland minus RayOptics; unavailable differences are null, including index deltas when wavelength grids differ. When surface indices do not align, read the raw columns only. |
 | `experiments` | Each experiment with its hypothesis, cumulative settings, status (`RAN` or `SKIPPED` with a reason) and the comparison after it. |
 | `causes` | Confirmed causes only: the category, `confirmed_by` (the experiment) and `explains` (the differences it removed). |
-| `input_differences_without_confirmed_effect` | Input differences (importer, catalog, object distance) that no experiment tied to an output difference. |
+| `input_differences_without_confirmed_effect` | Input differences in each category (importer, catalog, object distance) whose experiment removed no output difference. Experiments act per category, so a category with a confirmed cause is left out as a whole. |
 | `unresolved` | Items that block `EXPLAINED`: `first_order` and `real_ray` differences no experiment removed, `untraced_ray` (no valid intercept in one engine under the final settings) and `not_comparable` (different surfaces, wavelengths or fields). |
 | `reference` | Per-engine EFL against the supplied reference, or null. |
 | `limitations` | Scope limits that apply to every run. |

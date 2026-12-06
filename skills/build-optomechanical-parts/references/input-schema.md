@@ -58,7 +58,7 @@ Each part: `<name>.step`, `<name>.stl`. Optional assembly: named `assembly.step`
 
 - `runtime`: Python/base path, full locked versions, import checks and dependency-list hash;
 - `input`: before/after SHA-256 and unchanged status;
-- `parts`: original parameters, volume_mm3, bounds_mm ordered `[xmin,xmax,ymin,ymax,zmin,zmax]`, dimensions_mm, center_mm, face_count, solid_count, valid, analytic volume/error, geometry checks, exchange filenames/hashes, STEP readback/errors, binary STL count/length;
+- `parts[i]`: `name`, `type`, original `parameters`; `geometry` with volume_mm3, bounds_mm ordered `[xmin,xmax,ymin,ymax,zmin,zmax]`, dimensions_mm, center_mm, face_count, solid_count and valid; analytic volume/error, bounds error and geometry `checks`; `exchange` with STEP/STL filenames and hashes, `step_readback`, STEP volume/bounds errors, binary STL triangle count/length and exchange `checks`;
 - `assembly`: matrices read from the actual tree, expected matrices/errors, moved centroids, materialized geometry and exchange checks. Pose source is the live tree, not STEP imported hierarchy;
 - explicit STL settings and scope limits.
 
