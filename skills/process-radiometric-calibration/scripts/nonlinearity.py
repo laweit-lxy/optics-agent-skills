@@ -172,10 +172,12 @@ def process(data, base, inputs):
         raise ValueError(f'fit.degree={degree} needs at least {degree + 1} steps.')
     with np.errstate(over='raise', divide='raise', invalid='raise'):
         cells = [[np.array(groups[(step, state)]) for state in STATES] for step in steps]
-        means = np.array([[c.mean() for c in row] for row in cells])
         repeats = np.array([[c.size for c in row] for row in cells])
         # JCGM 101 6.4.9: the mean is x + (s/sqrt(n)) t_(n-1), whose variance is (n-1)/(n-3) s^2/n.
-        t_scale = np.array([[c.std(ddof=1) / math.sqrt(c.size) for c in row] for row in cells])
+        # An identical cell has no spread, even if summing and dividing would round its mean.
+        stats = np.array([[(c[0], 0.) if np.all(c == c[0]) else (c.mean(), c.std(ddof=1) / math.sqrt(c.size))
+                           for c in row] for row in cells])
+        means, t_scale = stats[..., 0], stats[..., 1]
         u_mean = t_scale * np.sqrt((repeats - 1) / (repeats - 3))
         ia, ib, iab = signals(means)
         if np.any(ia <= 0) or np.any(ib <= 0) or np.any(iab <= 0):
@@ -215,20 +217,19 @@ def process(data, base, inputs):
         if over_doubling:
             reasons.append(f'doubling deviation exceeds {tolerances["doubling_tolerance"]} after steps {over_doubling}')
         over = bool(reasons)
-        q = np.cumprod(ratio)
-        ur_q = np.sqrt(np.cumsum(ur_total**2))
-        ur_q_corr = np.sqrt(np.cumsum(ur_a**2) + (np.arange(1, count + 1) * u_rel)**2)
-        chain = {'status': 'UNAVAILABLE', 'reason': '; '.join(reasons), 'rows': None} if over else {
-            'status': 'AVAILABLE', 'reason': None,
-            'reference_level': float(reference),
-            'rows': [{'step': n, 'level': float(iab[n]), 'q': float(q[n]),
-                      'relative_standard_uncertainty': float(ur_q[n]),
-                      'relative_standard_uncertainty_fully_correlated': float(ur_q_corr[n]),
-                      'significance': float((q[n] - 1) / (q[n] * ur_q[n])) if ur_q[n] > 0 else None}
-                     for n in steps]}
         if over:
+            chain = {'status': 'UNAVAILABLE', 'reason': '; '.join(reasons), 'rows': None}
             warnings.append(chain['reason'] + '; the chain product is withheld and only the fit is reported.')
         else:
+            q = np.cumprod(ratio)
+            ur_q = np.sqrt(np.cumsum(ur_total**2))
+            ur_q_corr = np.sqrt(np.cumsum(ur_a**2) + (np.arange(1, count + 1) * u_rel)**2)
+            chain = {'status': 'AVAILABLE', 'reason': None, 'reference_level': float(reference),
+                     'rows': [{'step': n, 'level': float(iab[n]), 'q': float(q[n]),
+                               'relative_standard_uncertainty': float(ur_q[n]),
+                               'relative_standard_uncertainty_fully_correlated': float(ur_q_corr[n]),
+                               'significance': float((q[n] - 1) / (q[n] * ur_q[n])) if ur_q[n] > 0 else None}
+                              for n in steps]}
             if u_rel > 0 and ur_q_corr[-1] > 2 * ur_q[-1]:
                 warnings.append('With fully correlated step_relative errors the final Q uncertainty is more than twice '
                                 'the reported independent value; justify the independence assumption.')
@@ -243,8 +244,8 @@ def process(data, base, inputs):
         unweighted = bool(np.any(ur_total <= 0))
         if unweighted:
             warnings.append('Some L have zero standard uncertainty (identical repeats and no step_relative); the fit '
-                            'is unweighted and reports no covariance, chi-square, correction uncertainty or chain '
-                            'consistency.')
+                            'is unweighted and reports no covariance, chi-square, correction uncertainty or normalized '
+                            'chain–fit difference.')
         y, weight = np.log(ratio), np.ones(count) if unweighted else 1 / ur_total**2
         levels = fit_levels(ia, ib, iab, reference)
         try:
@@ -259,6 +260,8 @@ def process(data, base, inputs):
             raise ValueError('The fit is ill conditioned; use a lower fit.degree or a wider range of flux levels.')
         dof = count - degree
         table_levels = np.concatenate([[reference], iab])
+        top_step = int(np.argmax(iab))
+        top_index = 1 + top_step
         grad = powers(np.log10(table_levels / reference), degree)
         lnk = grad @ coef
         if unweighted:
@@ -311,15 +314,14 @@ def process(data, base, inputs):
                 invalid += int(np.count_nonzero(bad))
                 continue
             d_ratio = d_iab / (d_ia + d_ib) * factor
-            # reference_level is a fixed number that defines k_relative; it is not redrawn.
-            d_levels = fit_levels(d_ia, d_ib, d_iab, reference)
-            d_coef, _, _ = gauss_newton(np.log(d_ratio), np.broadcast_to(weight, d_ratio.shape), d_levels, degree,
+            # Hold the fit abscissae, reference and evaluation level fixed, as in GUM.
+            d_coef, _, _ = gauss_newton(np.log(d_ratio), np.broadcast_to(weight, d_ratio.shape), levels, degree,
                                         np.broadcast_to(coef, (size, degree)), 8)
-            d_grad = powers(d_levels[0][2][:, -1], degree)
-            top.append(np.exp(np.sum(d_grad * d_coef, axis=-1)))
-            final_q.append(np.prod(d_ratio, axis=-1))
-        targets = {'k_at_top_level': (float(math.exp(lnk[-1])),
-                                      None if u_lnk is None else float(math.exp(lnk[-1]) * u_lnk[-1]), top)}
+            top.append(np.exp(np.sum(grad[top_index] * d_coef, axis=-1)))
+            if not over:
+                final_q.append(np.prod(d_ratio, axis=-1))
+        top_k = math.exp(lnk[top_index])
+        targets = {'k_at_top_level': (top_k, None if u_lnk is None else float(top_k * u_lnk[top_index]), top)}
         if not over:
             targets['final_chain_q'] = (float(q[-1]), float(q[-1] * ur_q[-1]), final_q)
         comparisons = {}
@@ -359,12 +361,13 @@ def process(data, base, inputs):
                         'comparisons': comparisons},
         'assumptions': [
             'Readings in different steps are independent; step_relative errors are independent between steps.',
-            'step_relative is one relative factor on each L, so A, B and AB of a step share it; errors that differ '
-            'between the single beams and AB are not modelled separately.',
+            'step_relative is one relative factor on each L, representing the net Type B effect on the ratio, such '
+            'as the residual effect of source drift within a step. A scale common to A, B and AB cancels in L and '
+            'should not be entered here.',
             'Each mean uses a scaled and shifted t PDF with n-1 degrees of freedom (JCGM 101); GUM uses its standard '
             'deviation sqrt((n-1)/(n-3)) s/sqrt(n).',
-            'Monte Carlo keeps reference_level fixed at its nominal value.',
-            'Uncertainty in the flux levels used as fit abscissae is not propagated in GUM.',
+            'Monte Carlo keeps the fit abscissae, the reference level and the evaluation level at their nominal '
+            'values, as GUM does; uncertainty in the abscissae is not propagated by either method.',
             'Apply the correction only within fit.measured_range; it is not extrapolated.',
         ],
         'warnings': warnings,

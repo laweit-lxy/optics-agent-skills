@@ -268,6 +268,7 @@ def nonlinearity_regression(root):
     mc = nl_finite_variance(root)
     nl_balance_gate(root)
     nl_exact_doubling(root)
+    nl_highest_ab_level(root)
     reference = nl_fixed_reference(root)
     nl_noisy_four_repeats(root)
     nl_identical_repeats(root)
@@ -326,6 +327,25 @@ def nl_exact_doubling(root):
     require(result['chain']['status'] == 'AVAILABLE', f'exact doubling must keep the chain {result["chain"]}')
     for n, row in enumerate(result['chain']['rows']):
         close(row['q'], k(2.**(n + 1)) / k(1.), f'strong chain Q step {n}', rel_tol=1e-9)
+    top = result['uncertainty']['comparisons']['k_at_top_level']
+    require(top['status'] == 'AGREE', f'strong nonlinearity: GUM and Monte Carlo should agree {top}')
+
+
+def nl_highest_ab_level(root):
+    """The highest AB signal belongs to step 1, not the last step."""
+    fluxes = [(phi, phi) for phi in (1., 4., 2., 3.)]
+    data = write_readings(root, 'nl-highest-ab', fluxes, lambda phi: poly_reading(phi, (.005, .002)))
+    data['samples'] = 20_000
+    result = nonlinearity_case(root, 'nl-highest-ab', data)
+    correction = result['fit']['correction']
+    highest = correction[2]  # Reference row followed by the four AB rows, in step order.
+    require(highest['level'] == result['fit']['measured_range'][1] > correction[-1]['level'],
+            'the highest AB signal must belong to step 1, not the last step')
+    top = result['uncertainty']['comparisons']['k_at_top_level']
+    close(top['gum']['estimate'], highest['k_relative'], 'k estimate at the highest AB signal')
+    close(top['gum']['standard_uncertainty'], highest['k_relative'] * highest['relative_standard_uncertainty'],
+          'GUM u(k) at the highest AB signal')
+    require(top['status'] == 'AGREE', f'highest AB: GUM and Monte Carlo should agree {top}')
 
 
 def nl_fixed_reference(root):
@@ -352,14 +372,28 @@ def nl_noisy_four_repeats(root):
 
 def nl_identical_repeats(root):
     """Zero spread and no step_relative: point estimates without uncertainty, not a failure."""
-    data = write_readings(root, 'nl-identical', DOUBLING[:8], LINEAR, repeats=4, spread=0)
+    data = write_readings(root, 'nl-identical', DOUBLING[:8], LINEAR, repeats=6, spread=0, dark=.1)
     result = nonlinearity_case(root, 'nl-identical', data)
     require(all(abs(row['l'] - 1) < 1e-14 for row in result['steps']), 'identical repeats: L != 1')
-    require(all(abs(row['q'] - 1) < 1e-13 for row in result['chain']['rows']), 'identical repeats: Q != 1')
+    chain = result['chain']
+    require(chain['status'] == 'AVAILABLE' and chain['reason'] is None, 'identical repeats: chain must be available')
+    require(all(abs(row['q'] - 1) < 1e-13 for row in chain['rows']), 'identical repeats: Q != 1')
     fit = result['fit']
     require(max(map(abs, fit['coefficients'])) < 1e-12, 'identical repeats: fit is not zero')
-    require(fit['covariance'] is None and all(row['relative_standard_uncertainty'] is None
-                                              for row in fit['correction']), 'fit uncertainty must be null')
+    require(all(abs(row['k_relative'] - 1) < 1e-12 for row in fit['correction']),
+            'identical repeats: fitted k != 1')
+    require(fit['weighted'] is False, 'identical repeats: fit must be unweighted')
+    require(all(fit[field] is None for field in ('covariance', 'chi_square', 'reduced_chi_square',
+                                                 'normalized_residuals')), 'unweighted fit diagnostics must be null')
+    require(all(row['relative_standard_uncertainty'] is None for row in fit['correction']),
+            'fit uncertainty must be null')
+    require(all(row['relative_standard_uncertainty'] == 0 and row['significance'] is None for row in chain['rows']),
+            'chain uncertainty must be zero and significance null')
+    require(result['consistency']['status'] == 'UNAVAILABLE', 'chain-fit consistency must be unavailable')
+    uncertainty = result['uncertainty']
+    require(uncertainty['monte_carlo']['status'] == 'AVAILABLE', 'identical repeats: all draws are in domain')
+    require(uncertainty['comparisons']['k_at_top_level']['status'] == 'UNAVAILABLE',
+            'k comparison must be unavailable without a GUM fit uncertainty')
     require(any('unweighted' in w for w in result['warnings']), 'unweighted fit warning missing')
 
 
