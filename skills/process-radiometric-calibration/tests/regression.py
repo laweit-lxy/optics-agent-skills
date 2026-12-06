@@ -188,13 +188,17 @@ def poly_reading(phi, coef):
 
 
 def write_readings(root, name, fluxes, response, *, repeats=50, spread=1e-4, dark=.02, ranges=None):
-    """Symmetric +/- spread around each exact reading keeps every mean exact."""
+    """Symmetric +/- spread around each exact reading keeps every mean exact.
+
+    spread is a relative half-width, or a callable (step, state) -> relative half-width.
+    """
     lines = ['step,state,value' + (',range' if ranges else '')]
     for step, (phi_a, phi_b) in enumerate(fluxes):
         exact = {'D': dark, 'A': response(phi_a) + dark, 'B': response(phi_b) + dark,
                  'AB': response(phi_a + phi_b) + dark}
         for state, value in exact.items():
-            half = spread * (value - dark if state != 'D' else 1e-2)
+            rel = spread(step, state) if callable(spread) else spread
+            half = rel * (value - dark if state != 'D' else 1e-2)
             suffix = f',{ranges(step, state)}' if ranges else ''
             lines += [f'{step},{state},{value + (half if i % 2 else -half)!r}{suffix}' for i in range(repeats)]
     table(root, f'{name}.csv', '\n'.join(lines) + '\n')
@@ -224,9 +228,10 @@ def nonlinearity_regression(root):
     require(all(abs(row['l'] - 1) < 1e-14 for row in linear['steps']), 'linear detector L != 1')
     require(all(abs(row['q'] - 1) < 1e-13 for row in linear['chain']['rows']), 'linear detector Q != 1')
     require(max(map(abs, linear['fit']['coefficients'])) < 1e-12, 'linear detector fit is not zero')
-    # Step 0: u(A)=u(B)=1e-4/7, u(AB)=2e-4/7, u(D)=1e-6/7 and sensitivities 1/2 (D, AB) and -1/2 (A, B).
-    close(linear['steps'][0]['standard_uncertainty_l'], 1e-4 / 7 * math.sqrt(1.5 + 2.5e-5), 'GUM u(L) at step 0',
-          rel_tol=1e-10)
+    # Step 0: s/sqrt(n) = 1e-4/7 (A, B), 2e-4/7 (AB), 1e-6/7 (D), times the t-variance factor sqrt(49/47);
+    # sensitivities 1/2 (D, AB) and -1/2 (A, B).
+    close(linear['steps'][0]['standard_uncertainty_l'], 1e-4 / 7 * math.sqrt(49 / 47 * (1.5 + 2.5e-5)),
+          'GUM u(L) at step 0', rel_tol=1e-10)
     comparisons = linear['uncertainty']['comparisons']
     require({k: v['status'] for k, v in comparisons.items()} == {'k_at_top_level': 'AGREE', 'final_chain_q': 'AGREE'},
             'linear detector GUM and Monte Carlo should agree with 50 repeats')
@@ -260,13 +265,13 @@ def nonlinearity_regression(root):
     require(tight['chain']['status'] == 'UNAVAILABLE' and tight['chain']['rows'] is None, 'chain must be withheld')
     require(tight['fit']['coefficients'] == fit['coefficients'], 'the fit must not depend on the chain tolerance')
 
-    # Four repeats: the t3 PDF has three times the variance of s^2/n, so GUM and Monte Carlo disagree.
-    few = nonlinearity_case(root, 'nl-few-repeats', write_readings(root, 'nl-few-repeats', doubling,
-                                                                     lambda phi: phi, repeats=4))
-    mc = few['uncertainty']['comparisons']['final_chain_q']
-    require(mc['status'] == 'DISAGREE', 'four repeats should disagree')
-    close(mc['monte_carlo']['standard_uncertainty'], math.sqrt(3) * mc['gum']['standard_uncertainty'],
-          'scaled t variance', rel_tol=.1)
+    mc = nl_finite_variance(root)
+    nl_balance_gate(root)
+    nl_exact_doubling(root)
+    nl_highest_ab_level(root)
+    reference = nl_fixed_reference(root)
+    nl_noisy_four_repeats(root)
+    nl_identical_repeats(root)
 
     mixed = write_readings(root, 'nl-ranges', doubling, lambda phi: phi,
                            ranges=lambda step, state: 'G7' if (step, state) == (3, 'AB') else 'G8')
@@ -282,7 +287,114 @@ def nonlinearity_regression(root):
                                                               lambda phi: phi), failure='must be positive')
     return {'linear': comparisons, 'chain_final_q': chain['rows'][-1]['q'],
             'unbalanced_fit': {k: fit[k] for k in ('coefficients', 'reduced_chi_square', 'reference_level')},
-            'few_repeats': mc}
+            'few_repeats': mc, 'fixed_reference': reference}
+
+
+DOUBLING = [(2.**n, 2.**n) for n in range(10)]
+def LINEAR(phi):
+    return phi
+
+
+def nl_finite_variance(root):
+    """Four repeats +/-h: s/sqrt(n) = h/sqrt(3); the JCGM 101 t variance makes u(mean) = h."""
+    few = nonlinearity_case(root, 'nl-few-repeats', write_readings(root, 'nl-few-repeats', DOUBLING, LINEAR,
+                                                                     repeats=4))
+    close(few['steps'][0]['standard_uncertainty_of_mean']['A'], 1e-4, 'n=4 finite-variance u(mean)', rel_tol=1e-9)
+    mc = few['uncertainty']['comparisons']['final_chain_q']
+    require(mc['status'] == 'AGREE', f'four repeats: GUM with the t variance should agree with Monte Carlo {mc}')
+    return mc
+
+
+def nl_balance_gate(root):
+    """A/B = 1:1.5 with exact doubling of the combined flux: the fit is reported, the chain product is not."""
+    fluxes = [(2.**n, 1.5 * 2.**n) for n in range(8)]
+    data = write_readings(root, 'nl-imbalance', fluxes, lambda phi: (1 + 1e-4 * phi) * phi)
+    result = nonlinearity_case(root, 'nl-imbalance', data)
+    require(max(abs(row['doubling_to_next']) for row in result['steps'][:-1]) < .05, 'imbalance case must double')
+    chain = result['chain']
+    require(chain['status'] == 'UNAVAILABLE' and chain['rows'] is None, f'unbalanced chain must be withheld {chain}')
+    require('balance' in chain['reason'] and result['consistency'] is None, f'balance reason missing {chain}')
+    require(result['fit']['coefficients'], 'the fit must still be reported')
+
+
+def nl_exact_doubling(root):
+    """Strong nonlinearity, A = B and exact flux doubling: the chain stays available and exact."""
+    beta = .1
+    k = lambda phi: 1 + beta * phi
+    data = write_readings(root, 'nl-strong', [(2.**n, 2.**n) for n in range(5)], lambda phi: k(phi) * phi,
+                          repeats=4, spread=1e-6)
+    result = nonlinearity_case(root, 'nl-strong', data)
+    require(result['chain']['status'] == 'AVAILABLE', f'exact doubling must keep the chain {result["chain"]}')
+    for n, row in enumerate(result['chain']['rows']):
+        close(row['q'], k(2.**(n + 1)) / k(1.), f'strong chain Q step {n}', rel_tol=1e-9)
+    top = result['uncertainty']['comparisons']['k_at_top_level']
+    require(top['status'] == 'AGREE', f'strong nonlinearity: GUM and Monte Carlo should agree {top}')
+
+
+def nl_highest_ab_level(root):
+    """The highest AB signal belongs to step 1, not the last step."""
+    fluxes = [(phi, phi) for phi in (1., 4., 2., 3.)]
+    data = write_readings(root, 'nl-highest-ab', fluxes, lambda phi: poly_reading(phi, (.005, .002)))
+    data['samples'] = 20_000
+    result = nonlinearity_case(root, 'nl-highest-ab', data)
+    correction = result['fit']['correction']
+    highest = correction[2]  # Reference row followed by the four AB rows, in step order.
+    require(highest['level'] == result['fit']['measured_range'][1] > correction[-1]['level'],
+            'the highest AB signal must belong to step 1, not the last step')
+    top = result['uncertainty']['comparisons']['k_at_top_level']
+    close(top['gum']['estimate'], highest['k_relative'], 'k estimate at the highest AB signal')
+    close(top['gum']['standard_uncertainty'], highest['k_relative'] * highest['relative_standard_uncertainty'],
+          'GUM u(k) at the highest AB signal')
+    require(top['status'] == 'AGREE', f'highest AB: GUM and Monte Carlo should agree {top}')
+
+
+def nl_fixed_reference(root):
+    """Noise only in the step-0 A and B readings: Monte Carlo must keep the nominal reference level."""
+    data = write_readings(root, 'nl-reference', DOUBLING, lambda phi: poly_reading(phi, (1e-3, 2e-4)),
+                          spread=lambda step, state: 1e-3 if (step, state) in ((0, 'A'), (0, 'B')) else 1e-7)
+    result = nonlinearity_case(root, 'nl-reference', data)
+    top = result['uncertainty']['comparisons']['k_at_top_level']
+    require(top['status'] == 'AGREE', f'fixed reference: GUM and Monte Carlo k at the top level should agree {top}')
+    return top
+
+
+def nl_noisy_four_repeats(root):
+    """Four noisy repeats near the dark level: t3 tails give nonpositive draws; keep GUM, withhold Monte Carlo."""
+    data = write_readings(root, 'nl-noisy', DOUBLING[:8], LINEAR, repeats=4, spread=.02, dark=1.)
+    result = nonlinearity_case(root, 'nl-noisy', data)
+    mc = result['uncertainty']['monte_carlo']
+    require(mc['status'] == 'UNAVAILABLE' and 0 < mc['nonpositive_draw_fraction'] < 1e-3, f'MC status {mc}')
+    require(result['chain']['status'] == 'AVAILABLE', 'the GUM chain must be kept')
+    require({v['status'] for v in result['uncertainty']['comparisons'].values()} == {'UNAVAILABLE'},
+            'comparisons must be unavailable')
+    require(any('nonpositive' in w for w in result['warnings']), 'nonpositive draw warning missing')
+
+
+def nl_identical_repeats(root):
+    """Zero spread and no step_relative: point estimates without uncertainty, not a failure."""
+    data = write_readings(root, 'nl-identical', DOUBLING[:8], LINEAR, repeats=6, spread=0, dark=.1)
+    result = nonlinearity_case(root, 'nl-identical', data)
+    require(all(abs(row['l'] - 1) < 1e-14 for row in result['steps']), 'identical repeats: L != 1')
+    chain = result['chain']
+    require(chain['status'] == 'AVAILABLE' and chain['reason'] is None, 'identical repeats: chain must be available')
+    require(all(abs(row['q'] - 1) < 1e-13 for row in chain['rows']), 'identical repeats: Q != 1')
+    fit = result['fit']
+    require(max(map(abs, fit['coefficients'])) < 1e-12, 'identical repeats: fit is not zero')
+    require(all(abs(row['k_relative'] - 1) < 1e-12 for row in fit['correction']),
+            'identical repeats: fitted k != 1')
+    require(fit['weighted'] is False, 'identical repeats: fit must be unweighted')
+    require(all(fit[field] is None for field in ('covariance', 'chi_square', 'reduced_chi_square',
+                                                 'normalized_residuals')), 'unweighted fit diagnostics must be null')
+    require(all(row['relative_standard_uncertainty'] is None for row in fit['correction']),
+            'fit uncertainty must be null')
+    require(all(row['relative_standard_uncertainty'] == 0 and row['significance'] is None for row in chain['rows']),
+            'chain uncertainty must be zero and significance null')
+    require(result['consistency']['status'] == 'UNAVAILABLE', 'chain-fit consistency must be unavailable')
+    uncertainty = result['uncertainty']
+    require(uncertainty['monte_carlo']['status'] == 'AVAILABLE', 'identical repeats: all draws are in domain')
+    require(uncertainty['comparisons']['k_at_top_level']['status'] == 'UNAVAILABLE',
+            'k comparison must be unavailable without a GUM fit uncertainty')
+    require(any('unweighted' in w for w in result['warnings']), 'unweighted fit warning missing')
 
 
 def main():
