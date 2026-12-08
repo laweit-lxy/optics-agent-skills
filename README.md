@@ -11,7 +11,7 @@ To run the lens tools without an AI client or an internet connection, see [Offli
 What your agent can do with a local `.zmx` prescription:
 
 - **Analyze read-only**: compute EFL, F-number, spot, OPD, and FFT PSF/MTF with Optiland 0.6.3, verifying file SHA-256 before and after.
-- **Cross-check independently**: reload the same `.zmx` in RayOptics (`383f38f4`), audit surfaces/stop/fields/glass catalogs, and flag `PASS` or `MISMATCH`.
+- **Cross-check independently**: reload the same `.zmx` in RayOptics (`c33277bb`), audit surfaces/stop/fields/glass catalogs, and flag `PASS` or `MISMATCH`.
 - **Diagnose discrepancies**: test glass catalog, object distance, ray aiming, vignetting, and pupil coordinates one variable at a time instead of guessing.
 - **Start from verified lenses**: pick from five classic sequential starting points (Cooke, Double-Gauss, Tessar, Petzval, Retrofocus) checked by both engines.
 
@@ -40,7 +40,7 @@ Optiland and RayOptics run live on your machine; the OpticStudio value is a save
 | Skill | Engine | What it does |
 | --- | --- | --- |
 | [`design-optical-systems`](skills/design-optical-systems/SKILL.md) | [Optiland](https://github.com/optiland/optiland) 0.6.3 | Analyzes a sequential `.zmx` prescription: EFL, F-number, spot, OPD and FFT PSF/MTF. Qualifies each run with built-in Cooke checks (including a three-point radius sweep), independent OpticStudio Hubble values, and Double-Gauss/Hubble ZMX round-trips. |
-| [`cross-check-optical-designs`](skills/cross-check-optical-designs/SKILL.md) | [RayOptics](https://github.com/mjhoptics/ray-optics) @ `383f38f4` | Independently loads the same `.zmx`, audits surfaces, stop, fields and glass-catalog resolution, and compares EFL and paraxial F-number against an Optiland report, or EFL and supplied paraxial/real working F-numbers against an OpticStudio reference. Returns `PASS`, `INSPECTED`, `MISMATCH` or `FAIL`. |
+| [`cross-check-optical-designs`](skills/cross-check-optical-designs/SKILL.md) | [RayOptics](https://github.com/mjhoptics/ray-optics) @ `c33277bb` | Independently loads the same `.zmx`, audits surfaces, stop, fields and glass-catalog resolution, and compares EFL and paraxial F-number against an Optiland report, or EFL and supplied paraxial/real working F-numbers against an OpticStudio reference. Returns `PASS`, `INSPECTED`, `MISMATCH` or `FAIL`. |
 | [`diagnose-optical-discrepancies`](skills/diagnose-optical-discrepancies/SKILL.md) | Optiland + RayOptics | Explains a disagreement: compares both imported prescriptions surface by surface, then tests first-order and real-ray differences with glass-catalog, object-distance, ray-aiming, field-vignetting and pupil-coordinate experiments. Returns `AGREE`, `EXPLAINED` or `UNRESOLVED` with confirmed causes. |
 | [`analyze-optical-designs`](skills/analyze-optical-designs/SKILL.md) | [Chromatix](https://github.com/chromatix-team/chromatix) + [Prysm](https://github.com/brandondube/prysm) (JAX) | Scalar wave optics: Fresnel/Fraunhofer/angular-spectrum propagation, pupil- and Zernike-based PSF/MTF/OTF, differentiable inverse design. Qualifies with energy-conservation, automatic-differentiation gradient and analytic diffraction-limited MTF checks. |
 | [`calibrate-spectral-wavelength`](skills/calibrate-spectral-wavelength/SKILL.md) | [RASCAL](https://github.com/jveitchmichaelis/rascal) 0.3.11 | Fits a pixel-to-wavelength polynomial from peak positions you supply and a lamp or custom line list. Reports every assignment and rejection, fit and holdout errors, and withholds the coefficients when a check fails. Qualified on a synthetic Hg/Ar/Ne spectrum, not on real lamp data. |
@@ -190,7 +190,7 @@ On a connected machine with the same OS, architecture and Python 3.12 as the tar
 ```bash
 bundle="$PWD/offline-bundle"
 checkout=$(mktemp -d)
-pin=383f38f4e9a8d22aa364adb1dd8e6345e2b791d0
+pin=c33277bb121160e29cb89d304769bea4c47c4cdb
 mkdir -p "$bundle/design" "$bundle/cross"
 python3.12 -m pip download --only-binary=:all: -r skills/design-optical-systems/requirements.txt --dest "$bundle/design"
 sed '/^rayoptics @ git+/d' skills/cross-check-optical-designs/requirements.txt > "$bundle/cross-requirements.txt"

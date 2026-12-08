@@ -56,7 +56,7 @@ def test_front_stop_diagnosis_agrees_at_all_wavelengths(out_dir):
             FRONT_STOP_EFL_MM, rel=1e-9, abs=0)
     assert optiland["first_order"]["efl_by_wavelength_mm"] == pytest.approx(
         rayoptics["first_order"]["efl_by_wavelength_mm"], rel=1e-9, abs=0)
-    assert [item["field"] for item in rayoptics["import_corrections"]] == ["stop_surface"]
+    assert rayoptics["import_corrections"] == []
 
 
 @pytest.fixture(scope="module")

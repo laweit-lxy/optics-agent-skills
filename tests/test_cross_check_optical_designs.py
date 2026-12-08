@@ -117,8 +117,9 @@ def test_imports_primary_wavelength_and_front_stop(pwav, out_dir):
     assert primary == pytest.approx([FRONT_STOP_WAVELENGTHS_UM[pwav - 1] * 1000.0])
     assert model["sequential"]["stop_surface"] == 1
     assert model["first_order"]["efl"] == pytest.approx(FRONT_STOP_EFL_MM[pwav - 1], rel=1e-9, abs=0)
-    corrected = {item["field"] for item in model["import_corrections"]}
-    assert corrected == ({"stop_surface"} if pwav == 2 else {"reference_wvl", "stop_surface"})
+    # Since upstream c33277b the importer keeps PWAV and a stop on surface 1,
+    # so the adapter's corrections no longer fire.
+    assert model["import_corrections"] == []
 
 
 def test_unresolved_stop_fails_inspection(out_dir):
