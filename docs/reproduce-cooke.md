@@ -57,7 +57,7 @@ Run the diagnosis:
 
 - After installing both engine environments and preparing the pinned RefractiveIndex.INFO database, you can disconnect from the network and run the diagnosis. If you installed RayOptics from a wheel, verify `manifest_matches_frozen: true` instead of the Git commit in the result table below. See [Offline and NDA use](../README.md#offline-and-nda-use).
 - `diagnose.py` uses only the standard library. It finds the two engine environments by their names `.venv-design-optical-systems` and `.venv-cross-check-optical-designs` in the repository root, and runs each engine there. For environments elsewhere, set `OPTICS_SKILLS_PYTHON_DESIGN` and `OPTICS_SKILLS_PYTHON_CROSSCHECK` to their interpreters.
-- The `.zmx` path must be absolute. The output directory must be new or empty. To rerun, choose a new directory, or add `--force` if you intend to replace the reports in it.
+- The `.zmx` path must be absolute. The output directory must be new or empty. To rerun, choose a new directory, or add `--force` to overwrite the diagnosis reports in it; other files in the directory are left in place.
 - The `.zmx` and reference files are only read. Each engine hashes the `.zmx` before and after its run, and the diagnosis checks the hash again at the end.
 - The run takes about a minute or two. The RayOptics environment installs RayOptics from its pinned Git commit, so `git` must be on `PATH`.
 
