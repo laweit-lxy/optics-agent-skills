@@ -1,4 +1,7 @@
 """Pinned Windows/Linux entry for the radiometric calibration skill."""
+import csv
+from fractions import Fraction
+import math
 import subprocess
 import sys
 
@@ -58,3 +61,32 @@ def test_nonlinearity_example(out_dir):
     assert result['chain']['status'] == 'AVAILABLE'
     assert result['consistency']['status'] == 'CONSISTENT'
     assert {v['status'] for v in result['uncertainty']['comparisons'].values()} == {'AGREE'}
+
+
+def test_nonlinearity_measured_single_step(out_dir):
+    """One measured flux-addition step (Wang et al., OE.575558); provenance in the fixture README."""
+    fixture = REPO / 'tests' / 'fixtures' / 'flux-addition-oe575558'
+    readings = {}
+    with (fixture / 'readings.csv').open(encoding='utf-8', newline='') as stream:
+        for row in csv.DictReader(stream):
+            if row['step'] == '0':
+                readings.setdefault(row['state'], []).append(Fraction(row['value']))
+    means = {state: sum(values) / len(values) for state, values in readings.items()}
+    assert {state: len(values) for state, values in readings.items()} == {'D': 50, 'A': 50, 'B': 50, 'AB': 50}
+    # The state mapping: means in the authors' 633nm.xlsx, Sheet1 row 3 (ampere).
+    for state, mean in (('AB', 1.0260894e-6), ('A', 5.16091e-7), ('B', 5.09285e-7), ('D', -7.9876e-13)):
+        assert math.isclose(means[state], mean, rel_tol=1e-10)
+    # Linearity error as a fraction, in exact rational arithmetic from the readings.
+    error = (means['AB'] + means['D'] - means['A'] - means['B']) / (means['A'] + means['B'] - 2 * means['D'])
+    # Published +0.06949647 % (7 significant digits) and system.xlsx, sheet 633nm, row 2.
+    assert abs(error - Fraction('6.949647e-4')) <= Fraction('5e-11')
+    assert math.isclose(error, 6.9496470541542438e-4, rel_tol=1e-12)
+
+    process = run('scripts/nonlinearity.py', '--input', fixture / 'input.json', '--output-dir', out_dir / 'measured')
+    assert process.returncode == 0, process.stdout + process.stderr
+    step = read_report(out_dir / 'measured' / 'report.json')['result']['steps'][0]
+    assert step['repeats'] == {'D': 50, 'A': 50, 'B': 50, 'AB': 50}
+    # The module reports L = I_AB/(I_A+I_B) after dark subtraction, so L - 1 is the error above.
+    # Float64 means of 50 readings put about 1e-14 of rounding on L; 1e-12 leaves margin and is
+    # far below the 5e-11 rounding of the published value.
+    assert abs(Fraction(step['l']) - 1 - error) <= Fraction('1e-12')
