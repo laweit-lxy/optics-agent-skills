@@ -19,6 +19,13 @@ Each source file has 50 readings, indexed 1 to 50. `value` is the third column (
 
 The states were not assigned from file order. The authors' summary workbook `upload_data/section_3_6/system/633nm.xlsx` (sheet `Sheet1`) lists the mean and the sample standard deviation of each state, under the headings `ab`, `a（打开快门2）`, `b（打开快门1）` and `暗背景` (dark). For row 3 (step 0) and row 4 (step 1), each state's mean and standard deviation, recomputed from the 50 readings, matches exactly one of the 78 CSV exports in the folder, within a relative tolerance of 1e-10 for the mean and 1e-7 for the standard deviation.
 
-Step 0 is the regression case. With the means in ampere, the linearity error is (I_AB + I_dark − I_A − I_B)/(I_A + I_B − 2 I_dark) = 6.949647054e-4 as a fraction, or +0.06949647 %. This equals L − 1, where L is the `l` the module reports. The authors' `system.xlsx` (sheet `633nm`, row 2) gives 6.9496470541542438e-4 at I_AB = 1.0260894e-6 A. The module needs at least two flux steps, so step 1 is included only to make the input valid. The test checks no result for step 1, the chain or the fit.
+Both steps are regression cases, each checked on its own. With the means in ampere, the linearity error is (I_AB + I_dark − I_A − I_B)/(I_A + I_B − 2 I_dark). This equals L − 1, where L is the `l` the module reports.
 
-This case checks one step of arithmetic on one set of measured readings. It does not reproduce the paper's figures, does not calibrate absolute optical power, and does not validate the uncertainty propagation. With the filters above, the 50 readings in each file are not independent, so the module's Type A uncertainties are not meaningful for these data and are not tested.
+| Step | I_AB (A) | Linearity error (fraction) | Percent | `system.xlsx`, sheet `633nm` |
+| ---: | ---: | ---: | ---: | --- |
+| 0 | 1.0260894e-6 | 6.949647054e-4 | +0.06949647 % | row 2: 6.9496470541542438e-4 |
+| 1 | 5.121586e-7 | −1.871893243e-4 | −0.01871893 % | row 3: −1.8718932434138853e-4 |
+
+The test checks neither the chain nor the fit. The two steps do not form a valid chain: the doubling deviation exceeds the default tolerance, and the module withholds the chain product.
+
+This case checks the single-step arithmetic on two sets of measured readings, one step at a time. It does not reproduce the paper's figures, does not calibrate absolute optical power, and does not validate the uncertainty propagation. With the filters above, the 50 readings in each file are not independent, so the module's Type A uncertainties are not meaningful for these data and are not tested.
