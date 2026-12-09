@@ -1,0 +1,7 @@
+{
+  "readings": {"csv": "readings.csv"},
+  "signal_unit": "A",
+  "fit": {"degree": 1},
+  "samples": 10000,
+  "seed": 0
+}
