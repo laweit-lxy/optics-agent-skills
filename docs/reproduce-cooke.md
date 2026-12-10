@@ -4,7 +4,7 @@ Optiland 0.6.3 and RayOptics load the same Cooke triplet `.zmx` and report diffe
 
 What runs and what is stored:
 
-- Optiland 0.6.3 and RayOptics (commit `383f38f4`) run live on your machine, each in its own Python 3.12 environment. The two engines pin different NumPy versions, so they cannot share one.
+- Optiland 0.6.3 and RayOptics (commit `c33277bb`) run live on your machine, each in its own Python 3.12 environment. The two engines pin different NumPy versions, so they cannot share one.
 - OpticStudio 22.2.2 does not run. Its EFL for the same file (50.000394 mm) is a saved reference value in [`tests/data/cooke/cooke-native-reference.json`](../tests/data/cooke/cooke-native-reference.json), measured on the file with SHA-256 `3fbd14de…c2b3` and primary wavelength 550 nm.
 
 To read a finished report without installing anything, see [`examples/cooke/`](examples/cooke/README.md).
@@ -77,7 +77,7 @@ Exit code 1 means `UNRESOLVED`. Exit code 2 covers invalid command-line argument
 | `unresolved` | `[]` |
 | `source.sha256_before`, `source.sha256_after` | both `3fbd14de303836090d1deac818ecb4ee405dd8ed5b5959dbdeb0327fd830c2b3`, equal to `source_sha256` in the reference JSON |
 | `engines.optiland.version`, `engines.optiland.integrity.optiland_code_manifest.matches_pin` | `0.6.3`, `true` |
-| `engines.rayoptics.version`, `engines.rayoptics.integrity.rayoptics_source_manifest.matches_pin` | `383f38f4e9a8d22aa364adb1dd8e6345e2b791d0`, `true` |
+| `engines.rayoptics.version`, `engines.rayoptics.integrity.rayoptics_source_manifest.matches_pin` | `c33277bb121160e29cb89d304769bea4c47c4cdb`, `true` |
 | `baseline.first_order[0].evidence` (`efl_mm`) | Optiland 49.999783, RayOptics 50.000394 |
 | `experiments[0]` (`material_catalog_swap`) `settings.material_overrides` | `{"3": {"name": "F2", "catalog": "hikari"}}` |
 | `experiments[0].efl_mm_after` | 50.000394 |

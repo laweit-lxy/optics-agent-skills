@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="180mm" height="84mm" viewBox="0 0 1080 504" role="img" aria-labelledby="diag-d-title diag-d-desc" font-family="Arial, Helvetica, Liberation Sans, sans-serif" fill="#1B1F24">
   <title id="diag-d-title">Diagnostic workflow for optical engine discrepancies</title>
-  <desc id="diag-d-desc">A read-only Zemax .zmx sequential prescription is probed by Optiland 0.6.3 and RayOptics @ 383f38f4, compared on imported prescription, first-order metrics, and real rays. Within-tolerance outputs return AGREE; non-comparable inputs bypass experiments via a dashed line to the single UNRESOLVED box; comparable output discrepancies run up to five cumulative experiments on Optiland (RayOptics held fixed), ending in EXPLAINED or UNRESOLVED.</desc>
+  <desc id="diag-d-desc">A read-only Zemax .zmx sequential prescription is probed by Optiland 0.6.3 and RayOptics @ c33277bb, compared on imported prescription, first-order metrics, and real rays. Within-tolerance outputs return AGREE; non-comparable inputs bypass experiments via a dashed line to the single UNRESOLVED box; comparable output discrepancies run up to five cumulative experiments on Optiland (RayOptics held fixed), ending in EXPLAINED or UNRESOLVED.</desc>
   <defs>
     <marker id="arrow-solid" viewBox="0 0 10 10" markerWidth="7.5" markerHeight="7.5" refX="8.8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0.8 1.8 L9.2 5 L0.8 8.2 L2.5 5 Z" fill="#334155"/>
