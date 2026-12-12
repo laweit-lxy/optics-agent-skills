@@ -13,20 +13,25 @@
   <meta property="og:image:alt" content="Cooke triplet ray layout and the effective focal lengths from Optiland and RayOptics.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css">
-  <script src="copy.js" defer></script>
+  <script src="site.js" defer></script>
 </head>
 <body>
 <header>
   <a href="index.html">optics-agent-skills</a>
-  <a href="#run">How to run</a>
-  <a href="#limits">Limits</a>
+  <button hidden aria-expanded="false" aria-controls="sections">Sections</button>
+  <nav id="sections" aria-label="On this page">
+    <a href="#experiments">Experiments</a>
+    <a href="#result">Result</a>
+    <a href="#run">How to run</a>
+    <a href="#limits">Limits</a>
+  </nav>
 </header>
 <main>
 <h1>The Cooke triplet diagnosis</h1>
 <p><strong>EXPLAINED</strong>: the choice of glass catalog for F2 accounts for the <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/docs/examples/cooke/README.md#key-values">0.611 µm difference</a> in effective focal length (EFL). The ray differences take more work.</p>
 <figure>
-  <a href="cooke-case.svg"><img src="cooke-case.svg" alt="Cooke triplet: changing the F2 catalog increases focal length by 0.611 µm. Matching stop intercepts brings all 12 ray pairs within tolerance."></a>
-  <figcaption>Find F2 in (a). The arrow in (b) shows the shift from SCHOTT to HIKARI. In (c), the line connects retained settings and the open circle marks the reverted vignetting trial. Open the figure to zoom in.</figcaption>
+  <a href="cooke-case.svg"><img src="cooke-case.svg" width="960" height="746" alt="Cooke triplet: changing the F2 catalog increases focal length by 0.611 µm. Matching stop intercepts brings all 12 ray pairs within tolerance."><span>Enlarge Cooke figure</span></a>
+  <figcaption>Find F2 in (a). The arrow in (b) shows the shift from SCHOTT to HIKARI. In (c), the line connects retained settings and the open circle marks the reverted vignetting trial.</figcaption>
 </figure>
 <section>
   <h2>Input</h2>
@@ -46,7 +51,7 @@
   <p>The saved value, 50.000394 mm (<code>reference.reference_efl_mm</code>), matches RayOptics. Subtracting the displayed Optiland EFL gives 0.611 µm.</p>
   <p>Of the <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/README.md#one-zmx-two-efls-the-cooke-triplet">12 paired rays</a> in panel (c), 8 exceed 10⁻⁴ mm at the image plane. Count the entries in <code>baseline.rays</code> and check <code>tolerances.ray_atol_mm</code>.</p>
 </section>
-<section>
+<section id="experiments">
   <h2>Experiments</h2>
   <p>RayOptics stays fixed. Each Optiland trial starts from the last retained settings. A dash means the trial did not run.</p>
   <table class="stack">
@@ -94,7 +99,7 @@
     <p>Follow <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/docs/examples/cooke/diagnosis.json">experiments</a> in array order. Each row uses <code>name</code>, <code>settings</code>, <code>efl_mm_after</code>, the length of <code>result.rays</code> and <code>kept</code>. The skipped trial has only <code>name</code>, <code>status</code> and <code>reason</code>. The glass surface is in <code>settings.material_overrides</code>.</p>
   </details>
 </section>
-<section>
+<section id="result">
   <h2>Result</h2>
   <aside><strong>EXPLAINED</strong> in <code>status</code>. The entries in <code>causes</code> list <code>material_catalog</code>, <code>ray_aiming</code> and <code>pupil_coordinates</code> under <code>category</code>.</aside>
   <p>The glass change fixes both first-order values. Aiming clears the off-axis chief rays even though the worst edge ray gets farther away. Matching stop intercepts brings the largest edge difference down to <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/README.md#why-cross-check-and-why-diagnose">about 2.7×10⁻⁸ mm</a>, as shown in panel (c).</p>
@@ -107,7 +112,7 @@
 </div>
 <p class="note">Colab runs in the cloud. Use only public samples. Reports include the full lens prescription. Keep restricted files and reports out of Colab and cloud models.</p>
   <p>On Linux, after <a href="index.html#run">local setup</a>, run this from the clone root:</p>
-  <pre><code>.venv-design-optical-systems/bin/python skills/diagnose-optical-discrepancies/scripts/diagnose.py \
+  <pre data-command="Linux Cooke diagnosis command"><code>.venv-design-optical-systems/bin/python skills/diagnose-optical-discrepancies/scripts/diagnose.py \
   --input-zmx "$PWD/tests/data/cooke/cooke-6cd4da4.zmx" \
   --reference-json "$PWD/tests/data/cooke/cooke-native-reference.json" \
   --output-dir "$PWD/out/cooke-diagnosis"</code></pre>

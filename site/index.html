@@ -13,13 +13,18 @@
   <meta property="og:image:alt" content="Cooke triplet ray layout and the effective focal lengths from Optiland and RayOptics.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css">
-  <script src="copy.js" defer></script>
+  <script src="site.js" defer></script>
 </head>
 <body>
 <header>
   <a href="index.html">optics-agent-skills</a>
-  <a href="#run">How to run</a>
-  <a href="#limits">Limits</a>
+  <button hidden aria-expanded="false" aria-controls="sections">Sections</button>
+  <nav id="sections" aria-label="On this page">
+    <a href="#run">How to run</a>
+    <a href="#skills">Skills</a>
+    <a href="#offline">Offline</a>
+    <a href="#limits">Limits</a>
+  </nav>
 </header>
 <main>
 <h1>Agent skills for optical design that you can check</h1>
@@ -31,8 +36,8 @@
 </div>
 <p class="note">Colab runs in the cloud. Use only public samples. Reports include the full lens prescription. Keep restricted files and reports out of Colab and cloud models.</p>
 <figure>
-  <a href="cooke-case.svg"><img src="cooke-case.svg" alt="Cooke triplet: changing the F2 catalog increases focal length by 0.611 µm. Matching stop intercepts brings all 12 ray pairs within tolerance."></a>
-  <figcaption>Find F2 in (a). The arrow in (b) shows the shift from SCHOTT to HIKARI. In (c), the line connects retained settings and the open circle marks the reverted vignetting trial. Open the figure to zoom in.</figcaption>
+  <a href="cooke-case.svg"><img src="cooke-case.svg" width="960" height="746" alt="Cooke triplet: changing the F2 catalog increases focal length by 0.611 µm. Matching stop intercepts brings all 12 ray pairs within tolerance."><span>Enlarge Cooke figure</span></a>
+  <figcaption>Find F2 in (a). The arrow in (b) shows the shift from SCHOTT to HIKARI. In (c), the line connects retained settings and the open circle marks the reverted vignetting trial.</figcaption>
 </figure>
 <section>
   <h2>One <code>.zmx</code>, two EFLs</h2>
@@ -78,7 +83,7 @@
     </tbody>
   </table>
   <figure>
-    <a href="diagnosis-flow.svg"><img src="diagnosis-flow.svg" alt="Optiland and RayOptics compare one lens file. Matching outputs need no tests. Incompatible inputs bypass testing and remain unresolved."></a>
+    <a href="diagnosis-flow.svg"><img src="diagnosis-flow.svg" width="960" height="572" loading="lazy" data-center alt="Optiland and RayOptics compare one lens file. Matching outputs need no tests. Incompatible inputs bypass testing and remain unresolved."><span>Enlarge diagnosis flow</span></a>
     <figcaption>Follow the center branch for comparable inputs with different results. Only Optiland changes. The dashed path on the right leads directly to <strong class="unresolved">UNRESOLVED</strong> for incompatible inputs.</figcaption>
   </figure>
 </section>
@@ -89,23 +94,23 @@
   <h3>On your machine</h3>
   <p>Install Git and Python 3.12. <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/README.md#install">Clone the repository</a> and run the setup script from its root. It prepares both engine environments and the material database.</p>
   <p>Linux or macOS</p>
-  <pre><code>./scripts/setup-core.sh</code></pre>
+  <pre data-command="Linux or macOS setup"><code>./scripts/setup-core.sh</code></pre>
   <p>Windows PowerShell</p>
-  <pre><code>.\scripts\setup-core.ps1</code></pre>
+  <pre data-command="Windows PowerShell setup"><code>.\scripts\setup-core.ps1</code></pre>
   <p>Then <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/docs/reproduce-cooke.md">run the diagnosis and check the output</a>.</p>
   <h3>With an agent</h3>
   <details>
     <summary>Connect Claude Code, Codex or an MCP client</summary>
     <p>After local setup, run these commands separately in Claude Code. They install from the default branch, not a pinned release.</p>
-    <pre><code>/plugin marketplace add laweit-lxy/optics-agent-skills</code></pre>
-    <pre><code>/plugin install optics-agent-skills@optics-agent-skills</code></pre>
+    <pre data-command="Claude Code marketplace command"><code>/plugin marketplace add laweit-lxy/optics-agent-skills</code></pre>
+    <pre data-command="Claude Code installation command"><code>/plugin install optics-agent-skills@optics-agent-skills</code></pre>
     <p>For Codex, link the skill folders under <code>skills/</code> from a full clone into <code>~/.codex/skills/</code>. Diagnosis needs <code>src/</code> alongside <code>skills/</code>.</p>
     <p>For MCP, run this in a dedicated Python environment at the clone root:</p>
-    <pre><code>pip install -e ".[mcp]"</code></pre>
+    <pre data-command="MCP installation command"><code>pip install -e ".[mcp]"</code></pre>
     <p>Set the absolute path to the executable, pass <code>serve</code> and set <code>OPTICS_SKILLS_OUTPUT_ROOT</code> to an absolute report directory. See the <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/README.md#mcp-server">MCP configuration</a>.</p>
   </details>
 </section>
-<section>
+<section id="skills">
   <h2>Seven skills</h2>
   <table class="stack">
     <thead><tr><th>Skill</th><th>Engine</th><th>Use</th></tr></thead>
@@ -131,7 +136,7 @@
     <li><strong>Retrofocus</strong>Patent US7656591B2</li>
   </ul>
 </section>
-<section>
+<section id="offline">
   <h2>Offline and NDA</h2>
   <p>After setup, <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/README.md#offline-and-nda-use">analysis, cross-check and diagnosis</a> run offline without an agent. The <a href="https://github.com/laweit-lxy/optics-agent-skills/actions/workflows/ci.yml">regression workflow</a> tests this on Linux and Windows in its <code>offline</code> jobs.</p>
   <aside>Keep confidential prescriptions and reports local. Colab and cloud models send data off your machine.</aside>

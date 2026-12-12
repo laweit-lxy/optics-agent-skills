@@ -54,24 +54,45 @@ a, summary, button { color: var(--accent); text-underline-offset: .2em; cursor: 
 a:hover, summary:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 header, footer, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.5rem; }
-header { padding: 1rem 0; border-bottom: 2px solid var(--accent); }
-header a { text-decoration: none; }
-header a:first-child { color: var(--ink); margin-right: auto; }
+header { padding: .75rem 0; border-bottom: 2px solid var(--accent); }
+header a { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+header button { display: none; }
+nav { display: flex; gap: 1.5rem; }
+header > a:first-child { color: var(--ink); margin-right: auto; }
 footer { margin: 3rem 0; padding-top: 1rem; border-top: 1px solid var(--rule); color: var(--ink-faint); }
 section { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
 .actions { margin-top: 1.25rem; }
 .primary { color: var(--paper); background: var(--accent); border-radius: var(--radius); padding: .65rem 1rem; text-decoration: none; }
 .primary:hover, header a:hover { text-decoration: underline; }
 figure { margin: 2rem 0 0; }
-img { width: 100%; display: block; }
-figcaption, .note, footer, pre, button { font-size: .875rem; }
-figcaption, .note { margin-top: .65rem; color: var(--ink-muted); }
+img { width: 100%; height: auto; display: block; }
+figure > a { display: block; }
+figure span { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; text-decoration: underline; }
+figcaption, .note, footer, pre { font-size: .875rem; }
+figcaption, .note { color: var(--ink-muted); }
+.note { margin-top: .65rem; }
 aside { border-left: 3px solid var(--accent); padding: .85rem 1rem; background: var(--surface); }
 code, .num { font-family: var(--font-mono); font-weight: 400; }
 pre { padding: .75rem; border: 1px solid var(--rule); background: var(--surface); border-radius: var(--radius); white-space: pre-wrap; }
 pre code { display: block; clear: both; }
-button { float: right; border: 0; background: transparent; font-family: var(--font-sans); padding: .25rem .5rem; transition: background-color var(--motion); }
-button:focus { background: var(--paper); }
+button { min-width: 44px; min-height: 44px; padding: .5rem .75rem; border: 0; border-radius: var(--radius); background: transparent; font: inherit; }
+button:hover:not(:disabled), button:focus-visible { background: var(--accent-fill); }
+button:disabled { color: var(--ink-muted); cursor: default; }
+pre button { float: right; border: 1px solid var(--rule); background: var(--paper); font: 600 .875rem var(--font-sans); transition: background-color var(--motion); }
+pre [role="status"] { color: var(--ink-muted); font: .875rem/1.6 var(--font-sans); }
+
+/* Scroll the figure, not the page behind it. */
+html:has(dialog[open]) { overflow: hidden; }
+dialog { width: 96vw; height: 94vh; height: 94dvh; max-width: none; max-height: none; padding: 0; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+dialog::backdrop { background: rgb(31 35 40 / 65%); }
+.tools { display: flex; align-items: center; flex-wrap: wrap; padding: .4rem; border-bottom: 1px solid var(--rule); }
+.tools a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+.tools button:last-child { margin-left: auto; }
+.viewport { overflow: auto; overscroll-behavior: contain; display: flex; }
+.viewport:focus-visible { outline-offset: -3px; }
+.viewport img { flex: none; margin: auto; cursor: grab; user-select: none; }
+.viewport img:active { cursor: grabbing; }
 details { margin: 1rem 0; }
 details[open] > :not(summary) { animation: reveal var(--motion); }
 @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
@@ -89,7 +110,12 @@ thead { background: var(--surface); }
 .lenses li { border-top: 2px solid var(--accent); padding: .65rem 0; }
 .lenses strong { display: block; }
 @media (max-width: 48rem) {
-  header { gap: .5rem 1rem; }
+  header { gap: .25rem .5rem; padding: .5rem 0; }
+  header button:not([hidden]) { display: block; font-size: .875rem; }
+  header button::after { content: "+"; margin-left: .5rem; }
+  header button[aria-expanded="true"]::after { content: "−"; }
+  header button:not([hidden])[aria-expanded="false"] + nav { display: none; }
+  nav { width: 100%; flex-wrap: wrap; gap: 0 1rem; }
   h1 { margin-top: 1.5rem; }
   th, td { padding: .55rem .25rem; }
   .stack, .stack tbody, .stack tr { display: block; }
