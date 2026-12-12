@@ -8,6 +8,8 @@ Use `X_band = ∫ X(λ) R(λ) dλ / ∫ R(λ) dλ` for both radiance and a suppl
 
 ## Uncertainty and agreement
 
+The shared module `scripts/budget.py` propagates input uncertainties and compares GUM and Monte Carlo moments. The TOA interface still accepts independent inputs only. The nonlinearity calculation uses just the moment comparison. For correlated inputs the module uses JCGM 100:2008 Eq. (13), `u_c² = cᵀ V c`, where `V_ij = r_ij u_i u_j` and `c` contains the sensitivities. Only normal inputs can be correlated. Their correlation matrix `R` must be strictly positive definite. Model perfect correlation (`|r| = 1`) with one shared input and the appropriate signs in the model. For JCGM 101:2008 sampling, factor `R = L Lᵀ` by Cholesky decomposition, multiply independent standard normal draws (one sample per row) by `Lᵀ`, then scale and shift each column to its specified standard uncertainty and estimate.
+
 Following [JCGM 100:2008](https://www.bipm.org/en/committees/jc/jcgm/publications) for first-order propagation with independent inputs, compute `u_GUM = sqrt(sum((c_i u_i)^2))`, where `c_i` is the partial derivative of `ρ` in canonical units. For angle in degrees the derivative includes `π/180`. Each budget row gives the sensitivity and the magnitude of its standard uncertainty contribution. The standard uncertainties and distribution parameters are treated as known; no finite-degrees-of-freedom calculation is performed.
 
 Monte Carlo (MC) samples the specified independent PDFs with NumPy PCG64 and evaluates the same forward model. It reports the mean, sample standard deviation (N−1 divisor), and empirical equal-tail 95% interval. Agreement requires both:
