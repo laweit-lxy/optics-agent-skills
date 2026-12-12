@@ -7,3 +7,4 @@ out-*.log
 *.egg-info/
 optics-agent-output/
 optics-diagnosis/
+/_site/

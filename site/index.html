@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent skills for optical design that you can check | optics-agent-skills</title>
+  <meta name="description" content="Check a read-only lens analysis with a second optics engine, then test why the results differ.">
+  <meta property="og:title" content="Agent skills for optical design that you can check | optics-agent-skills">
+  <meta property="og:description" content="Check a read-only lens analysis with a second optics engine, then test why the results differ.">
+  <meta property="og:image" content="https://laweit-lxy.github.io/optics-agent-skills/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Cooke triplet ray layout and the effective focal lengths from Optiland and RayOptics.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="style.css">
+  <script src="copy.js" defer></script>
+</head>
+<body>
+<header>
+  <a href="index.html">optics-agent-skills</a>
+  <a href="#run">How to run</a>
+  <a href="#limits">Limits</a>
+</header>
+<main>
+<h1>Agent skills for optical design that you can check</h1>
+<p>Optiland and RayOptics read the same <code>.zmx</code> lens file without changing it. When their results differ, the diagnosis tests one possible cause at a time.</p>
+<div class="actions">
+  <a class="primary" href="https://colab.research.google.com/github/laweit-lxy/optics-agent-skills/blob/main/docs/examples/cooke/cooke_diagnosis_colab.ipynb">Run the Cooke diagnosis in Colab</a>
+  <a href="cooke.html">Walk through the Cooke diagnosis</a>
+  <a href="https://github.com/laweit-lxy/optics-agent-skills">GitHub</a>
+</div>
+<p class="note">Colab runs in the cloud. Use only public samples. Reports include the full lens prescription. Keep restricted files and reports out of Colab and cloud models.</p>
+<figure>
+  <a href="cooke-case.svg"><img src="cooke-case.svg" alt="Cooke triplet ray layout, focal length by glass catalog and paired-ray differences after each test."></a>
+  <figcaption>Follow the F2 element in (a) to the focal length shift in (b). In (c), the open circle marks a trial that was undone. Open the figure for a closer look.</figcaption>
+</figure>
+<section>
+  <h2>One <code>.zmx</code>, two EFLs</h2>
+  <p>Here is the paraxial effective focal length (EFL) at 550 nm in the <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/docs/examples/cooke/README.md#key-values">recorded Cooke example</a>.</p>
+  <table>
+    <thead><tr><th>Engine</th><th class="num">EFL (mm)</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">OpticStudio 22.2.2 (saved reference)</th><td class="num">50.000394</td></tr>
+      <tr><th scope="row">RayOptics</th><td class="num">50.000394</td></tr>
+      <tr><th scope="row">Optiland 0.6.3</th><td class="num">49.999783</td></tr>
+    </tbody>
+  </table>
+  <p><strong>EXPLAINED</strong>: the file declares <code>GCAT HIKARI SCHOTT</code>. Optiland chooses SCHOTT F2 and RayOptics chooses HIKARI F2. Switching only that glass removes the 0.611 µm gap in EFL. See the <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/docs/examples/cooke/diagnosis.json">raw diagnosis</a>.</p>
+  <p>This is a <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/README.md#why-cross-check-and-why-diagnose">regression test for consistent file imports</a>. At 550 nm, Δn ≈ 4.6×10⁻⁶ is about 1/100 of SCHOTT’s standard n<sub>d</sub> tolerance (±5×10⁻⁴).</p>
+</section>
+<section>
+  <h2>Three samples</h2>
+  <p><a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/README.md#why-cross-check-and-why-diagnose">Compare EFL in millimeters</a> before any changes. Each sample links to its saved OpticStudio 22.2.2 reference.</p>
+  <table class="stack">
+    <thead><tr><th>Sample</th><th class="num">OpticStudio</th><th class="num">RayOptics</th><th class="num">Optiland</th><th>Diagnosis</th></tr></thead>
+    <tbody>
+      <tr>
+        <th scope="row"><a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/tests/data/cooke/cooke-native-reference.json">Cooke triplet</a></th>
+        <td class="num" data-label="OpticStudio">50.000394</td>
+        <td class="num" data-label="RayOptics">50.000394</td>
+        <td class="num" data-label="Optiland">49.999783</td>
+        <td>Matching F2 catalogs closes the gap.</td>
+      </tr>
+      <tr>
+        <th scope="row"><a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/tests/data/double-gauss/double-gauss-native-reference.json">Double-Gauss</a></th>
+        <td class="num" data-label="OpticStudio">100.003748</td>
+        <td class="num" data-label="RayOptics">100.003748</td>
+        <td class="num" data-label="Optiland">100.003748</td>
+        <td>Four glass labels are missing in Optiland, but the sampled indices agree.</td>
+      </tr>
+      <tr>
+        <th scope="row"><a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/tests/data/hubble/hubble-native-reference.json">Hubble</a></th>
+        <td class="num" data-label="OpticStudio">57600.081</td>
+        <td class="num" data-label="RayOptics">57600.081</td>
+        <td class="num" data-label="Optiland">57600.081</td>
+        <td>RayOptics approximates infinity with a finite distance. The result is <strong class="agree">AGREE</strong>.</td>
+      </tr>
+    </tbody>
+  </table>
+  <figure>
+    <a href="diagnosis-flow.svg"><img src="diagnosis-flow.svg" alt="Two independent imports, followed by comparisons and up to five cumulative tests on Optiland."></a>
+    <figcaption>Follow the lower branch when the outputs disagree. RayOptics stays fixed. Any remaining discrepancy is <strong class="unresolved">UNRESOLVED</strong>.</figcaption>
+  </figure>
+</section>
+<section id="run">
+  <h2>How to run</h2>
+  <h3>In the browser</h3>
+  <p><a href="https://colab.research.google.com/github/laweit-lxy/optics-agent-skills/blob/main/docs/examples/cooke/cooke_diagnosis_colab.ipynb">Google Colab</a> needs no local installation. A fresh runtime uses the default branch in the cloud. Use the public Cooke sample only.</p>
+  <h3>On your machine</h3>
+  <p>Install Git and Python 3.12. <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/README.md#install">Clone the repository</a> and run the setup script from its root. It prepares both engine environments and the material database.</p>
+  <p>Linux or macOS</p>
+  <pre><code>./scripts/setup-core.sh</code></pre>
+  <p>Windows PowerShell</p>
+  <pre><code>.\scripts\setup-core.ps1</code></pre>
+  <p>Then <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/docs/reproduce-cooke.md">run the diagnosis and check the output</a>.</p>
+  <h3>With an agent</h3>
+  <details>
+    <summary>Connect Claude Code, Codex or an MCP client</summary>
+    <p>After local setup, run these commands separately in Claude Code. They install from the default branch, not a pinned release.</p>
+    <pre><code>/plugin marketplace add laweit-lxy/optics-agent-skills</code></pre>
+    <pre><code>/plugin install optics-agent-skills@optics-agent-skills</code></pre>
+    <p>For Codex, link the skill folders under <code>skills/</code> from a full clone into <code>~/.codex/skills/</code>. Diagnosis needs <code>src/</code> alongside <code>skills/</code>.</p>
+    <p>For MCP, run this in a dedicated Python environment at the clone root:</p>
+    <pre><code>pip install -e ".[mcp]"</code></pre>
+    <p>Set the absolute path to the executable, pass <code>serve</code> and set <code>OPTICS_SKILLS_OUTPUT_ROOT</code> to an absolute report directory. See the <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/README.md#mcp-server">MCP configuration</a>.</p>
+  </details>
+</section>
+<section>
+  <h2>Seven skills</h2>
+  <table class="stack">
+    <thead><tr><th>Skill</th><th>Engine</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/skills/design-optical-systems/SKILL.md"><code>design-optical-systems</code></a></th><td>Optiland 0.6.3</td><td>Compute focal length, F-number, spot size, OPD and FFT PSF/MTF.</td></tr>
+      <tr><th scope="row"><a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/skills/cross-check-optical-designs/SKILL.md"><code>cross-check-optical-designs</code></a></th><td>RayOptics <code>c33277bb</code></td><td>Reload the lens independently and check the import and first-order values.</td></tr>
+      <tr><th scope="row"><a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/skills/diagnose-optical-discrepancies/SKILL.md"><code>diagnose-optical-discrepancies</code></a></th><td>Optiland + RayOptics</td><td>Test possible causes of first-order and real-ray differences.</td></tr>
+      <tr><th scope="row"><a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/skills/analyze-optical-designs/SKILL.md"><code>analyze-optical-designs</code></a></th><td>Chromatix + Prysm (JAX)</td><td>Propagate scalar waves and compute pupil-based PSF, MTF and OTF.</td></tr>
+      <tr><th scope="row"><a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/skills/calibrate-spectral-wavelength/SKILL.md"><code>calibrate-spectral-wavelength</code></a></th><td>RASCAL 0.3.11</td><td>Fit a wavelength scale to supplied peaks and a line list.</td></tr>
+      <tr><th scope="row"><a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/skills/build-optomechanical-parts/SKILL.md"><code>build-optomechanical-parts</code></a></th><td>CadQuery 2.8.0</td><td>Build and check nominal mounts, tubes and assemblies.</td></tr>
+      <tr><th scope="row"><a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/skills/process-radiometric-calibration/SKILL.md"><code>process-radiometric-calibration</code></a></th><td>NumPy 2.5.5</td><td>Compute band reflectance or measure detector nonlinearity and compare uncertainty estimates.</td></tr>
+    </tbody>
+  </table>
+</section>
+<section>
+  <h2>Five starting lenses</h2>
+  <p>Both engines check EFL and paraxial F-number in the <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/lens-starting-points/README.md">starting lens catalog</a>. These checks do not establish aberration performance or manufacturability.</p>
+  <ul class="lenses">
+    <li><strong>Cooke triplet</strong>Optiland <code>CookeTriplet</code></li>
+    <li><strong>Double-Gauss</strong>Optiland <code>DoubleGauss</code></li>
+    <li><strong>Tessar</strong>Patent JP2003005030A</li>
+    <li><strong>Petzval</strong>COMSOL field-flattened lens</li>
+    <li><strong>Retrofocus</strong>Patent US7656591B2</li>
+  </ul>
+</section>
+<section>
+  <h2>Offline and NDA</h2>
+  <p>After setup, <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/README.md#offline-and-nda-use">analysis, cross-check and diagnosis</a> run offline without an agent. The <a href="https://github.com/laweit-lxy/optics-agent-skills/actions/workflows/ci.yml">regression workflow</a> tests this on Linux and Windows in its <code>offline</code> jobs.</p>
+  <aside>Keep confidential prescriptions and reports local. Colab and cloud models send data off your machine.</aside>
+</section>
+<section id="limits">
+  <h2>Limits</h2>
+  <p>These checks do not replace OpticStudio for optimization or tolerancing. The <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/ROADMAP.md">v0.x scope</a> excludes freeforms, off-axis reflective systems, zoom lenses and end-to-end computational imaging. Seidel and Zernike coefficients, spot size and MTF are not compared across engines.</p>
+  <p>The <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/README.md#skills">wavelength skill</a> has only been validated on synthetic spectra. Mechanical parts use nominal dimensions only. Spectral radiometry requires calibrated spectra.</p>
+</section>
+</main>
+<footer>
+  <span>v0.5.0, <time datetime="2026-12-12">12 December 2026</time></span>
+  <a href="https://github.com/laweit-lxy/optics-agent-skills/releases">Releases</a>
+  <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/ROADMAP.md">Roadmap</a>
+  <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/LICENSE">MIT</a>
+  <a href="https://github.com/laweit-lxy/optics-agent-skills/blob/v0.5.0/README.md#license">Engine licenses</a>
+</footer>
+</body>
+</html>
