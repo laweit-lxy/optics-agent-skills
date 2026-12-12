@@ -253,7 +253,7 @@ Install `pytest` into each environment used below. Each test file runs in the en
 Every remote action (pushing a branch or tag, opening a pull request, creating a GitHub release) needs the maintainer's explicit go-ahead each time. Steps 1, 2 and 4 are local and reversible; step 3 needs a CI run on GitHub, and step 5 publishes.
 
 1. Version: set the same number in `pyproject.toml`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and `src/optics_agent_skills/__init__.py` (the version reported by the MCP server).
-2. Docs: update the `ROADMAP.md` row for the release (mark it released, list what shipped) and any README section the change touches.
+2. Docs: update the `ROADMAP.md` row for the release (mark it released, list what shipped) and any README section the change touches. Update the version and pinned links in `site/`, but deploy links to the new tag only after pushing it in step 5.
 3. Tests: run the commands above locally. The `regression` workflow (`.github/workflows/ci.yml`) runs only on a push to `main`, a pull request, its weekly schedule or a manual dispatch, so a local commit has no CI result. With the go-ahead, push the release commit to a branch and open a pull request against `main`, then confirm the workflow is green on Linux and Windows for that commit.
 4. Local sync: update the installed copies of the skills on the maintainer's machine from this repository and rerun one skill self-check there, so the installed version matches the release commit that step 5 tags.
 5. Publish: tag `vX.Y.Z` on the release commit, push the tag, create the GitHub release.

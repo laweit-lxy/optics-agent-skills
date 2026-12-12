@@ -32,7 +32,7 @@ Same values as the published figures, so pages and figures read as one set.
 | `--violet` | `#9A4D8E` | Third series in charts only |
 
 Rules:
-- `--pass` and `--mismatch` mean a verdict. Never use them as decoration.
+- `--pass` and `--mismatch` mean a verdict. Never use them as decoration. Use `--pass` for `AGREE`, `--mismatch` for `UNRESOLVED` and `--ink` for `EXPLAINED` text.
 - Ray-bundle colours in optical layouts follow the figures: `#33415C` (on-axis), `#B0550A` (mid field), `#8E4E9E` (edge field).
 - Text keeps contrast 4.5:1 or higher. `--ink-faint` (4.8:1 on white) is the lightest text colour and is used on `--paper` only; on `--surface` use `--ink-muted` or darker.
 - On `--mismatch-fill`, write the text in `--ink`; `--mismatch` (4.4:1 on that fill) marks only the border and icon.
@@ -58,7 +58,7 @@ Rules:
 - Result tables: 1 px `--rule` horizontal rules, no vertical rules, numbers right-aligned in mono, verdict cells as text plus colour (never colour alone).
 - Callouts: left border 3 px, `--accent` for notes, `--mismatch` for warnings; background `--surface` or `--mismatch-fill`.
 - Figures: SVG, white background, caption below in `--ink-muted` that says what to look at.
-- Cards are allowed only for items that are actually parallel (the five starting lenses, the four skills).
+- Cards are allowed only for items that are actually parallel (the five starting lenses, the skills).
 
 ## 7. Motion
 
