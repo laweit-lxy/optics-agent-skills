@@ -99,3 +99,9 @@ def test_nonlinearity_measured_steps(out_dir):
         # Float64 means of 50 readings put about 1e-14 of rounding on L; 1e-12 leaves margin and is
         # far below the 5e-11 rounding of the published +0.06949647 %.
         assert abs(Fraction(steps[n]['l']) - 1 - error) <= Fraction('1e-12'), n
+
+
+def test_budget_checks():
+    process = run('tests/budget_checks.py')
+    assert process.returncode == 0, process.stdout + process.stderr
+    assert 'BUDGET-CHECKS PASS' in process.stdout

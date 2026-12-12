@@ -127,19 +127,11 @@ def step_relative(spec):
 
 
 def compare(nominal, gum_std, values):
-    import numpy as np
+    from budget import compare as compare_moments
 
-    mean, std = float(np.mean(values)), float(np.std(values, ddof=1))
-    scale = max(gum_std, std)
-    rounding = 32 * np.finfo(np.float64).eps * max(abs(nominal), abs(mean))
-    mean_limit, std_limit = float(max(rounding, .10 * scale)), float(max(rounding, .05 * scale))
-    agree = abs(mean - nominal) <= mean_limit and abs(std - gum_std) <= std_limit
+    mc, comparison = compare_moments(nominal, gum_std, values)
     return {'gum': {'estimate': nominal, 'standard_uncertainty': gum_std},
-            'monte_carlo': {'mean': mean, 'standard_uncertainty': std,
-                            'equal_tail_95_interval': np.quantile(values, [.025, .975]).tolist()},
-            'status': 'AGREE' if agree else 'DISAGREE',
-            'mean_absolute_difference': abs(mean - nominal), 'mean_limit': mean_limit,
-            'std_absolute_difference': abs(std - gum_std), 'std_limit': std_limit}
+            'monte_carlo': mc, **comparison}
 
 
 def process(data, base, inputs):

@@ -3,6 +3,7 @@ import math
 
 import numpy as np
 
+import budget
 from contract import keys, number
 
 VARIABLES = ('band_radiance', 'band_solar_irradiance', 'earth_sun_distance_au', 'solar_zenith_deg')
@@ -35,9 +36,8 @@ def propagate(spec, estimates):
         2 * nominal / distance,
         nominal * math.tan(math.radians(zenith_deg)) * (math.pi / 180),
     )
-    rng = np.random.Generator(np.random.PCG64(seed))
-    budget, draws, components = {}, [], []
-    for name, unit, center, sensitivity in zip(VARIABLES, UNITS, estimates, sensitivities):
+    inputs = []
+    for name, unit, center in zip(VARIABLES, UNITS, estimates):
         if name in configs:
             row = configs[name]
             keys(row, ('distribution', 'standard_uncertainty'))
@@ -49,49 +49,20 @@ def propagate(spec, estimates):
                 raise ValueError(f'{name}: use a bounded rectangular PDF to keep all draws in the model domain.')
         else:
             std, distribution = 0., 'fixed'
-        half_width = math.sqrt(3) * std if distribution == 'rectangular' else 0.
-        if distribution == 'normal':
-            draw = rng.normal(center, std, samples)
-        elif distribution == 'rectangular':
-            lo, hi = center - half_width, center + half_width
-            if not math.isfinite(lo) or not math.isfinite(hi):
-                raise ValueError(f'{name}: rectangular support must be finite.')
+        quantity = budget.Input(name, center, unit, std, distribution)
+        if distribution == 'rectangular':
+            lo, hi = quantity.bounds()
             if name in ('band_solar_irradiance', 'earth_sun_distance_au') and lo <= 0:
                 raise ValueError(f'{name}: rectangular support must be strictly positive.')
             # A negative perturbed zenith is not a zenith angle; 90° is singular.
             if name == 'solar_zenith_deg' and not (0 <= lo and hi < 90):
                 raise ValueError(f'{name}: rectangular support must lie in [0, 90) degrees.')
-            draw = rng.uniform(lo, hi, samples)
-        else:
-            draw = center
-        draws.append(draw)
-        components.append(sensitivity * std)
-        budget[name] = {'estimate': center, 'unit': unit, 'distribution': distribution,
-                        'standard_uncertainty': std, 'sensitivity_per_input_unit': sensitivity,
-                        'standard_uncertainty_contribution': abs(components[-1])}
+        inputs.append(quantity)
 
-    # GUM law of propagation, independent inputs; compute norm without squaring large coefficients.
-    gum_std = math.hypot(*components)
-    values = reflectance(*draws)
-    if np.all(values == values[0]):
-        mc_mean, mc_std = float(values[0]), 0.
-    else:
-        mc_mean = float(np.mean(values))
-        mc_std = float(np.std(values, ddof=1))
-    interval = np.quantile(values, [.025, .975]).tolist()
-    scale = max(gum_std, mc_std)
-    rounding = 32 * np.finfo(np.float64).eps * max(abs(nominal), abs(mc_mean))
-    mean_delta = abs(mc_mean - nominal)
-    std_delta = abs(mc_std - gum_std)
-    mean_limit = float(max(rounding, .10 * scale))
-    std_limit = float(max(rounding, .05 * scale))
-    agree = mean_delta <= mean_limit and std_delta <= std_limit
+    result = budget.propagate(reflectance, inputs, sensitivities=sensitivities, samples=samples, seed=seed)
+    agree = result['comparison']['status'] == 'AGREE'
     return {
-        'gum': {'estimate': nominal, 'standard_uncertainty': gum_std, 'budget': budget},
-        'monte_carlo': {'mean': mc_mean, 'standard_uncertainty': mc_std, 'equal_tail_95_interval': interval,
-                        'samples': samples, 'seed': seed, 'bit_generator': 'PCG64'},
-        'comparison': {'status': 'AGREE' if agree else 'DISAGREE', 'mean_absolute_difference': mean_delta,
-                       'mean_limit': mean_limit, 'std_absolute_difference': std_delta, 'std_limit': std_limit},
+        **result,
         'assumptions': ['Specified PDF parameters are treated as known and inputs as independent.',
                         'Variability of spectral shape and SRF, and correlations are not propagated.',
                         'Fixed-sample moment comparison, not a GUM coverage-interval validation.'],
