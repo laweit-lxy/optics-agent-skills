@@ -6,6 +6,8 @@
 
 Agent skills for optical design that you can check. An AI coding agent (Claude Code, Codex, an MCP client, or anything that reads `SKILL.md`) gets pinned, open-source optics engines, strict read-only handling of your lens files, a second engine that independently re-derives the numbers, and a diagnosis that tests causes and reports remaining differences.
 
+The [project guide](https://laweit-lxy.github.io/optics-agent-skills/) summarizes what the skills do and walks through the [recorded Cooke triplet diagnosis](https://laweit-lxy.github.io/optics-agent-skills/cooke.html) with the source of each number.
+
 To run the lens tools without an AI client or an internet connection, see [Offline and NDA use](#offline-and-nda-use).
 
 What your agent can do with a local `.zmx` prescription:
