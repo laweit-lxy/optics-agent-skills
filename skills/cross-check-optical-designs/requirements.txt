@@ -1,4 +1,4 @@
-rayoptics @ git+https://github.com/mjhoptics/ray-optics.git@c33277bb121160e29cb89d304769bea4c47c4cdb
+rayoptics @ git+https://github.com/mjhoptics/ray-optics.git@a3da58d6cd6312cca209e1840a91da09517fe60a
 anytree==2.13.0
 asttokens==3.0.2
 certifi==2026.11.20
@@ -14,23 +14,23 @@ executing==2.3.0
 fonttools==4.63.0
 idna==3.18
 ipykernel==7.4.0
-ipython==9.17.1
+ipython==9.19.1
 ipython_pygments_lexers==1.1.1
 ipywidgets==8.1.9
 jedi==0.20.1
-json-tricks==3.17.3
+json_tricks==3.20.0
 jupyter_client==8.10.0
 jupyter_core==5.9.1
 jupyterlab_widgets==3.0.17
 kiwisolver==1.5.0
-matplotlib==3.11.1
+matplotlib==3.11.2
 matplotlib-inline==0.2.2
 nest-asyncio2==1.7.4
 numpy==2.5.5
 openpyxl==3.1.5
-opticalglass==2.0.2
-packaging==26.3
-pandas==3.0.5
+opticalglass==2.0.3
+packaging==26.4
+pandas==3.1.2
 parsimonious==0.11.0
 parso==0.8.7
 pillow==13.0.0
@@ -40,9 +40,11 @@ psutil==7.2.2
 pure_eval==0.2.4
 Pygments==2.21.0
 pyparsing==3.3.2
-PySide6==6.11.1
-PySide6_Addons==6.11.1
-PySide6_Essentials==6.11.1
+PySide6==6.12.1
+PySide6_Addons==6.12.1
+PySide6_Essentials==6.12.1
+PySide6_Pdf==6.12.1.140
+PySide6_WebEngine==6.12.1.140
 python-dateutil==2.9.0.post0
 PyYAML==6.0.3
 pyzmq==27.2.0
@@ -51,8 +53,8 @@ qtconsole==5.7.2
 QtPy==2.4.3
 regex==2026.7.19
 requests==2.34.2
-scipy==1.18.0
-shiboken6==6.11.1
+scipy==1.18.1
+shiboken6==6.12.1
 six==1.17.0
 stack-data==0.6.3
 tornado==6.6.1
