@@ -21,7 +21,7 @@ import tempfile
 from typing import Any, Iterator
 
 
-PINNED_SHA = "c33277bb121160e29cb89d304769bea4c47c4cdb"
+PINNED_SHA = "a3da58d6cd6312cca209e1840a91da09517fe60a"
 # The RayOptics package is located in the running interpreter's environment
 # (install it from this skill's requirements.txt).
 RII_DB_ENV = "OPTICS_SKILLS_RII_DB"
@@ -31,8 +31,8 @@ RII_SETUP_HELP = (
     f"Run setup-core while online, or set {RII_DB_ENV} to a local copy "
     f"of the database directory from commit {RII_DB_COMMIT[:7]}."
 )
-EXPECTED_PACKAGE_MANIFEST_SHA256 = "6e15281b140e8249901868937eebc6c3a46ec82e4526a0e8b0c36ca2cdbebb65"
-EXPECTED_PACKAGE_FILE_COUNT = 192
+EXPECTED_PACKAGE_MANIFEST_SHA256 = "927ff2912e28e3aef188d05575de3a397fb9f2971159ade704c64148ec4eae24"
+EXPECTED_PACKAGE_FILE_COUNT = 197
 # RayOptics keeps lengths in the file's system units (SystemSpec.dimensions);
 # every *_mm output field is converted at the report boundary.
 MM_PER_SYSTEM_UNIT = {"mm": 1.0, "cm": 10.0, "m": 1000.0, "in": 25.4, "ft": 304.8}
@@ -730,7 +730,7 @@ def main() -> int:
             "Prescription structure, paraxial first-order metrics, and supported centered on-axis real-ray working F-number are exposed",
             "No optimization, prescription edits, file saves, spot, PSF, MTF, wavefront, tolerance, or stray-light claims",
             "A first-order mismatch is evidence to investigate importer, catalog, or convention differences; it does not identify which engine is correct",
-            "Windows paths use opticalglass 2.0.2 native pathlib parsing; the legacy separator shim is retained conditionally",
+            "Windows paths use opticalglass 2.0.3 native pathlib parsing; the legacy separator shim is retained conditionally",
             "Named glass lookup is exact and restricted to declared GCAT order; no silent cross-catalog/model-glass fallback",
             "Working F-number is unavailable for unsupported off-axis or decentered geometry; required missing metrics fail comparison",
         ],
